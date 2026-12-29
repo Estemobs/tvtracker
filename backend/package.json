@@ -14,7 +14,7 @@
     "recover:user-movies": "node src/scripts/recover-user-movies.js"
   },
   "dependencies": {
-    "adm-zip": "^0.6.0",
+    "adm-zip": "^0.7.0",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.2.0",
     "cookie-parser": "^1.4.6",
