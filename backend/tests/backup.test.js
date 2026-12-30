@@ -3,7 +3,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { backupDaily, backupsToKeep } from '../src/services/backup.js';
+import { backupDaily, backupsToKeep, withBackup } from '../src/services/backup.js';
 
 let dataDir, backups;
 
@@ -67,9 +67,9 @@ describe('backup before an update', () => {
     const last = db.prepare('SELECT max(name) n FROM _migrations').get().n;
     db.prepare('DELETE FROM _migrations WHERE name = ?').run(last);
     db.close();
-    await boot().then((d) => d.close(), () => {});
+    await expect(boot()).rejects.toThrow();
     const [file] = list();
-    expect(file).toMatch(/^before-update-/);
+    expect(file).toBe('before-update-pending.db');
 
     for (const f of fs.readdirSync(dataDir).filter((f) => f.startsWith('tvtracker.db'))) fs.rmSync(path.join(dataDir, f));
     fs.copyFileSync(path.join(backups, file), path.join(dataDir, 'tvtracker.db'));
@@ -78,5 +78,26 @@ describe('backup before an update', () => {
     expect(restored.prepare('SELECT username FROM users').all()).toEqual([{ username: 'alice' }]);
     expect(restored.prepare('SELECT 1 FROM _migrations WHERE name = ?').get(last)).toBeUndefined();
     restored.close();
+  });
+
+  it('keeps the first copy when the update fails in a loop, then the last ones', () => {
+    const db = new Database(':memory:');
+    db.exec('CREATE TABLE t (n); INSERT INTO t VALUES (1)');
+    const lossy = () => { db.exec('DELETE FROM t'); throw new Error('failed'); };
+    for (let i = 0; i < 3; i++) expect(() => withBackup(db, backups, lossy, 1)).toThrow('failed');
+    expect(list()).toEqual(['before-update-pending.db']);
+
+    withBackup(db, backups, () => {}, 1);
+    const [file, ...others] = list();
+    expect(file).toMatch(/^before-update-\d/);
+    expect(others).toEqual([]);
+    const copy = new Database(path.join(backups, file), { readonly: true });
+    expect(copy.prepare('SELECT count(*) c FROM t').get().c).toBe(1);
+    copy.close();
+
+    vi.useFakeTimers({ now: Date.now() + 1000 });
+    withBackup(db, backups, () => {}, 1);
+    expect(list()).toHaveLength(1);
+    expect(list()[0]).not.toBe(file);
   });
 });

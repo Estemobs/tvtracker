@@ -127,7 +127,7 @@ React + Vite + Tailwind côté client, Node.js + Express côté serveur (sert l'
 
 ## Sauvegardes de la base
 
-L'application copie sa base chaque jour dans `/data/backups` (`daily-AAAA-MM-JJ.db`) et avant chaque mise à jour qui modifie la base (`before-update-….db`). Elle garde les 7 dernières copies de chaque sorte (`BACKUP_KEEP`). Les avatars ne sont pas inclus. Ces copies sont sur le même disque que la base : copiez-les ailleurs pour vous protéger d'une panne de disque.
+L'application copie sa base chaque jour dans `/data/backups` (`daily-AAAA-MM-JJ.db`) et avant chaque mise à jour qui modifie la base (`before-update-….db`). Elle garde les 7 dernières copies de chaque sorte (`BACKUP_KEEP`). Si une mise à jour échoue, la copie d'avant reste sous le nom `before-update-pending.db`. Les avatars ne sont pas inclus. Ces copies sont sur le même disque que la base : copiez-les ailleurs pour vous protéger d'une panne de disque.
 
 Pour restaurer une copie (adapter le nom du volume, visible avec `docker volume ls`, et celui du fichier) :
 

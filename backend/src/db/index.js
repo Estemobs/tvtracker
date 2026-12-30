@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { backupBeforeUpdate } from '../services/backup.js';
+import { withBackup } from '../services/backup.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data');
@@ -26,22 +26,22 @@ function runMigrations() {
   const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
   const applied = new Set(db.prepare('SELECT name FROM _migrations').all().map((r) => r.name));
 
-  // A failed backup stops the start on purpose: a past migration already lost data.
-  if (applied.size && files.some((file) => !applied.has(file))) {
-    const backup = backupBeforeUpdate(db, BACKUP_DIR);
-    if (backup) console.log(`[backup] wrote ${backup}`);
-  }
+  const pending = files.filter((file) => !applied.has(file));
+  const migrate = () => {
+    for (const file of pending) {
+      const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+      const apply = db.transaction(() => {
+        db.exec(sql);
+        db.prepare('INSERT INTO _migrations (name) VALUES (?)').run(file);
+      });
+      apply();
+      console.log(`[migrations] applied ${file}`);
+    }
+  };
 
-  for (const file of files) {
-    if (applied.has(file)) continue;
-    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
-    const apply = db.transaction(() => {
-      db.exec(sql);
-      db.prepare('INSERT INTO _migrations (name) VALUES (?)').run(file);
-    });
-    apply();
-    console.log(`[migrations] applied ${file}`);
-  }
+  // A failed backup stops the start on purpose: a past migration already lost data.
+  if (pending.length && applied.size) withBackup(db, BACKUP_DIR, migrate);
+  else migrate();
 }
 
 runMigrations();
