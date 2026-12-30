@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA_DIR } from './db/index.js';
 import { HEADERS_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from './utils/timeouts.js';
 import { isSafeUploadPath } from './utils/uploads.js';
+import { trustedProxyCount } from './utils/trustProxy.js';
 import { bootstrapAdmin } from './bootstrapAdmin.js';
 import authRoutes from './routes/auth.js';
 import adminRoutes from './routes/admin.js';
@@ -34,6 +35,7 @@ process.on('unhandledRejection', (reason) => {
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', trustedProxyCount());
 app.use(express.json());
 app.use(cookieParser());
 
