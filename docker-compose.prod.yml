@@ -1,11 +1,11 @@
-# Déploiement production : tire l'image publiée sur GHCR par GitHub Actions,
-# et Watchtower met à jour le conteneur automatiquement à chaque nouvelle image.
+# Production deployment: pulls the image published on GHCR by GitHub Actions,
+# and Watchtower updates the container automatically for every new image.
 #
 #   docker compose -f docker-compose.prod.yml up -d
 #
-# Chaîne complète : push Gitea -> miroir GitHub -> Actions build+push GHCR
-# -> Watchtower détecte la nouvelle image (toutes les 5 min) -> redéploie.
-# Le volume /data (SQLite + avatars) n'est jamais touché par une mise à jour.
+# Full chain: Gitea push -> GitHub mirror -> Actions build + push to GHCR
+# -> Watchtower finds the new image (every 5 min) -> redeploys.
+# The /data volume (SQLite + avatars) is never touched by an update.
 
 services:
   tvtracker:

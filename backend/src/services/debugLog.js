@@ -14,7 +14,7 @@ export function isDebugEnabled() {
 export function setDebugEnabled(value) {
   enabled = !!value;
   logs = [];
-  if (enabled) log('debug', 'Mode debug activé.');
+  if (enabled) log('debug', 'Debug mode enabled.');
 }
 
 export function log(scope, message) {

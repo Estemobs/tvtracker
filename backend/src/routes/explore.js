@@ -85,7 +85,7 @@ function formatJustWatchItems(jwItems, { mediaType, type, limit = 10 }) {
 
 const resolveShow = (title) => tvmaze.searchShows(title);
 
-// Resolves a single title someone clicked on in a Top10/Nouveautés row into this app's own
+// Resolves a single title someone clicked on in a Top10/New releases row into this app's own
 // catalog entry (source/source_id/poster/...), the same way /search already does — just for one
 // item at a time, at the pace of actual clicks, instead of a whole category at once.
 //
@@ -97,9 +97,9 @@ const resolveShow = (title) => tvmaze.searchShows(title);
 router.get('/resolve', async (req, res, next) => {
   try {
     const { title, media_type: mediaType } = req.query;
-    if (!title || !['tv', 'movie'].includes(mediaType)) return res.status(400).json({ error: 'Paramètres invalides.' });
+    if (!title || !['tv', 'movie'].includes(mediaType)) return res.status(400).json({ error: 'Invalid parameters.' });
     const match = mediaType === 'tv' ? (await resolveShow(title))[0] : await findMovieBestMatch(title);
-    if (!match) return res.status(404).json({ error: 'Introuvable dans le catalogue.' });
+    if (!match) return res.status(404).json({ error: 'Not found in the catalog.' });
     res.json(annotateAdded(req, [match])[0]);
   } catch (e) { next(e); }
 });
@@ -146,16 +146,16 @@ async function buildTrendingCategories() {
 
 async function refreshTrendingCache() {
   const startedAt = Date.now();
-  debugLog('trending', 'Rafraîchissement démarré.');
+  debugLog('trending', 'Refresh started.');
   try {
     const data = await buildTrendingCategories();
     trendingCache = { data, expiresAt: Date.now() + TRENDING_CACHE_MS };
-    debugLog('trending', `Rafraîchissement terminé en ${Date.now() - startedAt}ms — `
-      + `séries ${data.top10Series.length}/10, animes ${data.top10Animes.length}/10, films ${data.top10Movies.length}/10, `
-      + `nouveautés séries/animes/films ${data.newSeries.length}/${data.newAnimes.length}/${data.newMovies.length}.`);
+    debugLog('trending', `Refresh finished in ${Date.now() - startedAt}ms: `
+      + `series ${data.top10Series.length}/10, anime ${data.top10Animes.length}/10, movies ${data.top10Movies.length}/10, `
+      + `new series/anime/movies ${data.newSeries.length}/${data.newAnimes.length}/${data.newMovies.length}.`);
   } catch (error) {
     console.error('[trending] refresh failed:', error);
-    debugLog('trending', `Échec du rafraîchissement après ${Date.now() - startedAt}ms : ${error.message}`);
+    debugLog('trending', `Refresh failed after ${Date.now() - startedAt}ms: ${error.message}`);
     // JustWatch is an unofficial, undocumented API — if it's down or its schema shifted, keep
     // serving the last good ranking (if any) rather than a broken Explorer page. If there's never
     // been a good ranking yet, cache an empty one anyway so a broken upstream doesn't force every
@@ -213,7 +213,7 @@ router.get('/discover/:mediaType', async (req, res, next) => {
     }
     // Movies used to filter iTunes's ~40-title top chart by genre — a pool that small rarely had
     // more than a couple of matches for any given genre. JustWatch's own genre filter (already
-    // used for the Top10/Nouveautés movie rows) draws from its whole catalog instead, so browsing
+    // used for the Top10/New releases movie rows) draws from its whole catalog instead, so browsing
     // a genre actually returns a genre's worth of results. Same deal as Top10: shown as-is from
     // JustWatch, resolved into this app's catalog only when a title is actually clicked.
     const jwMovies = await justwatch.getPopular('MOVIE', { first: 24, ...(genre ? { genres: [genre] } : {}) });
@@ -275,12 +275,12 @@ async function getMovieFilmography(wikidataId) {
   if (allocineId) {
     const films = await bulkImportContext.run(true, () => allocine.getActorFilmography(allocineId)).catch(() => []);
     if (films.length) {
-      debugLog('actor', `AlloCiné (${allocineId}) : ${films.length} films.`);
+      debugLog('actor', `AlloCiné (${allocineId}): ${films.length} movies.`);
       return films;
     }
   }
   const films = await bulkImportContext.run(true, () => wikidata.getPersonFilmography(wikidataId)).catch(() => []);
-  debugLog('actor', `Repli Wikidata : ${films.length} films.`);
+  debugLog('actor', `Wikidata fallback: ${films.length} movies.`);
   return films;
 }
 
@@ -320,9 +320,9 @@ async function fetchActorLive(personId) {
       const movieCredits = await getMovieFilmography(wikidataId);
       const seen = new Set(filmography.map((f) => f.title.toLowerCase().trim()));
       fullFilmography = [...filmography, ...movieCredits.filter((f) => !seen.has(f.title.toLowerCase().trim()))];
-      debugLog('actor', `${person.name} : +${fullFilmography.length - filmography.length} crédits films (Wikidata ${wikidataId}).`);
+      debugLog('actor', `${person.name}: +${fullFilmography.length - filmography.length} movie credits (Wikidata ${wikidataId}).`);
     } else {
-      debugLog('actor', `${person.name} : pas de correspondance Wikidata trouvée, filmographie TVmaze seule (${filmography.length}).`);
+      debugLog('actor', `${person.name}: no Wikidata match found, TVmaze filmography only (${filmography.length}).`);
     }
   }
 
@@ -350,7 +350,7 @@ router.get('/actor/:personId', async (req, res, next) => {
     } catch (error) {
       // A stale-but-real cached page beats a blank modal when upstream sources are down.
       if (!cached) throw error;
-      debugLog('actor', `Rafraîchissement échoué (${error.message}), on garde la version en cache.`);
+      debugLog('actor', `Refresh failed (${error.message}), keeping the cached version.`);
       actor = null;
     }
 

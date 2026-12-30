@@ -65,7 +65,7 @@ async function searchPages(base, query, limit = 20) {
   url.searchParams.set('limit', String(limit));
   const resp = await fetchWithRetry(url, { headers: HEADERS });
   if (!resp.ok) {
-    const err = new Error(`Erreur Wikipédia (${resp.status})`);
+    const err = new Error(`Wikipedia error (${resp.status})`);
     err.status = 502;
     throw err;
   }
@@ -77,7 +77,7 @@ async function getSummary(base, key) {
   const resp = await fetchWithRetry(`${base}/api/rest_v1/page/summary/${encodeURIComponent(key)}`, { headers: HEADERS });
   if (resp.status === 404) return null;
   if (!resp.ok) {
-    const err = new Error(`Erreur Wikipédia (${resp.status})`);
+    const err = new Error(`Wikipedia error (${resp.status})`);
     err.status = 502;
     throw err;
   }
@@ -170,7 +170,7 @@ function normalizeTitle(title) {
   return (title || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 }
 
-// Explorer's Top10/Nouveautés pass JustWatch's own title string, which doesn't always match
+// Explorer's Top10/New releases pass JustWatch's own title string, which doesn't always match
 // Wikipedia's search ranking for that string — the "closest sounding" result Wikipedia's fuzzy
 // search puts first isn't necessarily the film itself (this is what previously resolved "The
 // Backrooms" to an unrelated "The Mandalorian and Grogu" that merely mentioned "film" up front —
@@ -215,7 +215,7 @@ export async function findMovieBestMatch(query) {
 export async function getMovieSummary(sourceId) {
   const data = await getSummary('https://fr.wikipedia.org', sourceId);
   if (!data) {
-    const err = new Error('Film introuvable.');
+    const err = new Error('Movie not found.');
     err.status = 404;
     throw err;
   }

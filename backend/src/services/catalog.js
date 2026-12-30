@@ -94,11 +94,11 @@ export async function searchMovies(query) {
   try {
     results = await cinemeta.searchMovies(term);
   } catch (error) {
-    debugLog('movies', `Recherche Cinemeta « ${term} » échouée (${error.message}) — repli iTunes.`);
+    debugLog('movies', `Cinemeta search "${term}" failed (${error.message}), falling back to iTunes.`);
   }
   if (!results.length) {
     results = await itunes.searchMovies(term).catch(() => []);
-    debugLog('movies', `Recherche « ${term} » : ${results.length} résultat(s) de repli iTunes.`);
+    debugLog('movies', `Search "${term}": ${results.length} fallback result(s) from iTunes.`);
   }
   writeSearchCache(provider, term, results);
   return results;

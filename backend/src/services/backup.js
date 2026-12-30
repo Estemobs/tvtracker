@@ -11,7 +11,7 @@ export function backupsToKeep(env = process.env) {
   const value = String(env.BACKUP_KEEP ?? '').trim();
   if (value === '') return 7;
   if (!/^\d{1,3}$/.test(value)) {
-    throw new Error(`BACKUP_KEEP doit être un nombre de copies (0 pour désactiver), pas « ${value} ».`);
+    throw new Error(`BACKUP_KEEP must be a number of copies (0 to disable), not "${value}".`);
   }
   return Number(value);
 }

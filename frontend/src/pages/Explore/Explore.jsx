@@ -23,7 +23,7 @@ function useWheelToHorizontalScroll() {
   return ref;
 }
 
-// Quick actions on hover, same idea as PosterCard on the "Mes séries"/"Mes films" lists: add
+// Quick actions on hover, same idea as PosterCard on the "Series"/"Movies" lists: add
 // straight from a search/genre result without opening its detail page, and once added, mark
 // watched or remove the same way — no full page round-trip either way.
 function Poster({ r }) {
@@ -60,7 +60,7 @@ function Poster({ r }) {
   };
 
   const remove = async () => {
-    if (!confirm(`Supprimer ${r.title} de votre liste ?`)) return;
+    if (!confirm(`Remove ${r.title} from your list?`)) return;
     setBusy(true);
     try {
       await api.delete(r.media_type === 'movie' ? `/movies/${state.id}` : `/shows/${state.id}`);
@@ -86,7 +86,7 @@ function Poster({ r }) {
             <button
               onClick={stop(add)}
               disabled={busy}
-              title="Ajouter à ma liste"
+              title="Add to my list"
               className="w-7 h-7 rounded-full bg-accent-600 hover:bg-accent-500 text-white flex items-center justify-center text-base font-bold shrink-0 disabled:opacity-40"
             >
               +
@@ -96,7 +96,7 @@ function Poster({ r }) {
               <button
                 onClick={stop(toggleWatched)}
                 disabled={busy}
-                title={state.status === 'watched' || state.status === 'completed' ? 'Déjà vu' : 'Marquer comme vu'}
+                title={state.status === 'watched' || state.status === 'completed' ? 'Already watched' : 'Mark as watched'}
                 className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold shrink-0 transition-colors disabled:opacity-40 ${
                   state.status === 'watched' || state.status === 'completed' ? 'bg-green-600 text-white' : 'bg-black/70 text-gray-200 hover:bg-accent-600'
                 }`}
@@ -106,7 +106,7 @@ function Poster({ r }) {
               <button
                 onClick={stop(remove)}
                 disabled={busy}
-                title="Supprimer de ma liste"
+                title="Remove from my list"
                 className="w-7 h-7 rounded-full bg-black/70 text-gray-200 hover:bg-red-600 hover:text-white flex items-center justify-center text-sm shrink-0 disabled:opacity-40"
               >
                 ✕
@@ -116,21 +116,21 @@ function Poster({ r }) {
         </div>
         {state.added && (
           <span className="absolute top-1.5 right-1.5 bg-green-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-medium">
-            Déjà ajouté
+            Already added
           </span>
         )}
       </div>
       <div className="text-sm font-medium truncate">{r.title}</div>
       <div className="text-xs text-gray-400 -mt-1.5">{r.year} {r.note ? `· ⭐ ${r.note.toFixed(1)}` : ''}</div>
       {r.nb_seasons ? (
-        <div className="text-[11px] text-gray-500 -mt-1.5">{r.nb_seasons} saison{r.nb_seasons > 1 ? 's' : ''}</div>
+        <div className="text-[11px] text-gray-500 -mt-1.5">{r.nb_seasons} {r.nb_seasons === 1 ? 'season' : 'seasons'}</div>
       ) : null}
     </Link>
   );
 }
 
 function ResultGrid({ results }) {
-  if (!results.length) return <p className="text-gray-400 text-sm">Aucun résultat.</p>;
+  if (!results.length) return <p className="text-gray-400 text-sm">No results.</p>;
   return (
     <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
       {results.map((r) => (
@@ -140,7 +140,7 @@ function ResultGrid({ results }) {
   );
 }
 
-// Top10/Nouveautés items come straight from JustWatch (title + its own poster CDN + platforms) —
+// Top10/New releases items come straight from JustWatch (title + its own poster CDN + platforms) —
 // there's no source/source_id yet, so they can't be a plain <Link>. Clicking one resolves that
 // single title against this app's catalog (TVmaze/Wikipedia) on demand, then navigates — instead
 // of resolving all ~60 of these titles up front, which used to be enough of a burst to trip
@@ -190,7 +190,7 @@ function JustWatchPoster({ r, pending, failed, onClick }) {
       </div>
       <div className="text-sm font-medium truncate">{r.title}</div>
       {failed ? (
-        <div className="text-[11px] text-red-400 -mt-1.5">Introuvable dans le catalogue</div>
+        <div className="text-[11px] text-red-400 -mt-1.5">Not found in the catalog</div>
       ) : r.platforms?.length > 0 ? (
         <div className="text-[11px] text-gray-500 -mt-1.5 truncate">{r.platforms.join(' · ')}</div>
       ) : null}
@@ -202,7 +202,7 @@ function JustWatchPoster({ r, pending, failed, onClick }) {
 // instead of a horizontal row (for a whole genre's worth of results, not just a Top10).
 function JustWatchGrid({ items }) {
   const { open, pendingKey, failedKey } = useResolveAndOpen();
-  if (!items.length) return <p className="text-gray-400 text-sm">Aucun résultat pour ce genre.</p>;
+  if (!items.length) return <p className="text-gray-400 text-sm">No results for this genre.</p>;
   return (
     <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
       {items.map((r) => {
@@ -247,8 +247,8 @@ function JustWatchRow({ title, items }) {
   );
 }
 
-// Genre browsing (like Netflix's "Action", "Comédie"…) needs to know which vocabulary to use —
-// series/anime genres (TVmaze) and movie genres (JustWatch) are different lists. On "Tout", there's
+// Genre browsing (like Netflix's "Action", "Comedy"…) needs to know which vocabulary to use —
+// series/anime genres (TVmaze) and movie genres (JustWatch) are different lists. On "All", there's
 // no single obvious choice, so it defaults to TV/anime genres (the most common two of the three).
 const GENRE_MEDIA_TYPE = { all: 'tv', serie: 'tv', anime: 'tv', movie: 'movie' };
 
@@ -309,26 +309,26 @@ export default function Explore() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-bold">Explorer</h1>
+      <h1 className="text-xl font-bold">Explore</h1>
 
       <form onSubmit={(e) => { e.preventDefault(); runSearch(); }} className="flex gap-2">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher une série, un anime, un film…"
+          placeholder="Search for a series, an anime, a movie…"
           className="flex-1 min-w-0 rounded-lg bg-base-800 border border-base-600 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500"
         />
         <button
           type="submit"
           className="bg-accent-600 hover:bg-accent-500 text-sm rounded-lg px-4 py-2.5 font-medium shrink-0"
         >
-          Rechercher
+          Search
         </button>
       </form>
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex bg-base-800 rounded-lg p-0.5 border border-base-700 w-fit">
-          {[['all', 'Tout'], ['serie', 'Séries'], ['anime', 'Animes'], ['movie', 'Films']].map(([v, label]) => (
+          {[['all', 'All'], ['serie', 'Series'], ['anime', 'Anime'], ['movie', 'Movies']].map(([v, label]) => (
             <button
               key={v}
               onClick={() => setTab(v)}
@@ -347,7 +347,7 @@ export default function Explore() {
             onChange={(e) => setSelectedGenre(e.target.value || null)}
             className="bg-base-800 border border-base-600 rounded-lg text-xs px-3 py-2 text-gray-300 focus:outline-none focus:ring-2 focus:ring-accent-500"
           >
-            <option value="">Recommandé par genre…</option>
+            <option value="">Recommended by genre…</option>
             {genres.map((g) => (
               <option key={g.value} value={g.value}>{g.label}</option>
             ))}
@@ -357,7 +357,7 @@ export default function Explore() {
 
       {submittedQuery.trim() ? (
         <section>
-          <h2 className="text-sm font-semibold text-gray-400 mb-3">Résultats</h2>
+          <h2 className="text-sm font-semibold text-gray-400 mb-3">Results</h2>
           {results === null ? (
             <>
               <LoadingProgress seconds={searchSeconds} className="mb-3" />
@@ -382,17 +382,17 @@ export default function Explore() {
       ) : (
         (() => {
           const top10Rows = [
-            ['Top 10 séries', tab === 'all' || tab === 'serie' ? categories.top10_series : []],
-            ['Top 10 animes', tab === 'all' || tab === 'anime' ? categories.top10_animes : []],
-            ['Top 10 films', tab === 'all' || tab === 'movie' ? categories.top10_movies : []],
+            ['Top 10 series', tab === 'all' || tab === 'serie' ? categories.top10_series : []],
+            ['Top 10 anime', tab === 'all' || tab === 'anime' ? categories.top10_animes : []],
+            ['Top 10 movies', tab === 'all' || tab === 'movie' ? categories.top10_movies : []],
           ];
           const newRows = [
-            ['Nouveautés séries', tab === 'all' || tab === 'serie' ? categories.new_series : []],
-            ['Nouveautés animes', tab === 'all' || tab === 'anime' ? categories.new_animes : []],
-            ['Nouveautés films', tab === 'all' || tab === 'movie' ? categories.new_movies : []],
+            ['New series', tab === 'all' || tab === 'serie' ? categories.new_series : []],
+            ['New anime', tab === 'all' || tab === 'anime' ? categories.new_animes : []],
+            ['New movies', tab === 'all' || tab === 'movie' ? categories.new_movies : []],
           ];
           const hasAny = [...top10Rows, ...newRows].some(([, items]) => items && items.length);
-          if (!hasAny) return <p className="text-gray-400 text-sm">Aucun résultat.</p>;
+          if (!hasAny) return <p className="text-gray-400 text-sm">No results.</p>;
           return (
             <div className="space-y-6">
               {top10Rows.map(([title, items]) => (

@@ -63,7 +63,7 @@ async function fetchTitles(root, { objectType, genres, excludeGenres, production
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, variables: { country: 'FR', language: 'fr', first, filter } }),
   });
-  if (!resp.ok) throw new Error(`Erreur JustWatch (${resp.status})`);
+  if (!resp.ok) throw new Error(`JustWatch error (${resp.status})`);
   const { data, errors } = await resp.json();
   if (errors?.length) throw new Error(errors[0].message);
 
@@ -105,7 +105,7 @@ export async function findByTitle(title, objectType) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, variables: { country: 'FR', language: 'fr', filter: { objectTypes: [objectType], searchQuery: title } } }),
   });
-  if (!resp.ok) throw new Error(`Erreur JustWatch (${resp.status})`);
+  if (!resp.ok) throw new Error(`JustWatch error (${resp.status})`);
   const { data, errors } = await resp.json();
   if (errors?.length) throw new Error(errors[0].message);
 
@@ -129,18 +129,18 @@ export const getPopular = (objectType, opts = {}) => fetchTitles('popularTitles'
 export const getNew = (objectType, opts = {}) => fetchTitles('newTitles', { objectType, first: 12, ...opts });
 
 // JustWatch's own genre vocabulary (shortName codes), used for movie genre browsing — a curated
-// subset in the order/grouping that reads naturally as a genre picker, translated to French.
+// subset in the order/grouping that reads naturally as a genre picker.
 export const MOVIE_GENRES = [
-  { value: 'act', label: 'Action & Aventure' },
-  { value: 'cmy', label: 'Comédie' },
-  { value: 'drm', label: 'Drame' },
-  { value: 'hrr', label: 'Horreur' },
-  { value: 'rma', label: 'Comédie romantique' },
+  { value: 'act', label: 'Action & Adventure' },
+  { value: 'cmy', label: 'Comedy' },
+  { value: 'drm', label: 'Drama' },
+  { value: 'hrr', label: 'Horror' },
+  { value: 'rma', label: 'Romantic comedy' },
   { value: 'scf', label: 'Science-Fiction' },
-  { value: 'trl', label: 'Mystère & Thriller' },
-  { value: 'fnt', label: 'Fantastique' },
+  { value: 'trl', label: 'Mystery & Thriller' },
+  { value: 'fnt', label: 'Fantasy' },
   { value: 'ani', label: 'Animation' },
   { value: 'crm', label: 'Crime' },
-  { value: 'war', label: 'Guerre' },
-  { value: 'doc', label: 'Documentaire' },
+  { value: 'war', label: 'War' },
+  { value: 'doc', label: 'Documentary' },
 ];

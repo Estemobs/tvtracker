@@ -6,7 +6,7 @@ export function requireAuth(req, res, next) {
   const header = req.headers.authorization;
   const bearer = header && header.startsWith('Bearer ') ? header.slice(7) : null;
   const tokens = [req.cookies?.[SESSION_COOKIE], bearer].filter(Boolean);
-  if (!tokens.length) return res.status(401).json({ error: 'Non authentifié.' });
+  if (!tokens.length) return res.status(401).json({ error: 'Not signed in.' });
 
   for (const token of tokens) {
     try {
@@ -21,12 +21,12 @@ export function requireAuth(req, res, next) {
       // Try the next credential (e.g. a stale cookie must not shadow a valid Bearer token).
     }
   }
-  return res.status(401).json({ error: 'Session invalide.' });
+  return res.status(401).json({ error: 'Invalid session.' });
 }
 
 export function requireAdmin(req, res, next) {
   if (req.user?.role !== 'admin') {
-    return res.status(403).json({ error: 'Accès réservé à l\'administrateur.' });
+    return res.status(403).json({ error: 'Administrators only.' });
   }
   next();
 }

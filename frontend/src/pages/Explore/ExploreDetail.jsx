@@ -5,14 +5,14 @@ import ActorModal from '../../components/ActorModal.jsx';
 import ExpandableText from '../../components/ExpandableText.jsx';
 import { LoadingProgress, useElapsedSeconds } from '../../components/LoadingProgress.jsx';
 
-const DAYS_FR = {
-  Monday: 'Lun.', Tuesday: 'Mar.', Wednesday: 'Mer.', Thursday: 'Jeu.',
-  Friday: 'Ven.', Saturday: 'Sam.', Sunday: 'Dim.',
+const SHORT_DAYS = {
+  Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu',
+  Friday: 'Fri', Saturday: 'Sat', Sunday: 'Sun',
 };
 
 function formatDate(dateStr) {
   if (!dateStr) return null;
-  return new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(dateStr).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 export default function ExploreDetail() {
@@ -30,7 +30,7 @@ export default function ExploreDetail() {
     setError(null);
     setBackdropFailed(false);
     const endpoint = mediaType === 'movie' ? `/explore/movie/${source}/${sourceId}` : `/explore/tv/${sourceId}`;
-    api.get(endpoint).then(setDetails).catch((e) => setError(e.message || 'Erreur de chargement.'));
+    api.get(endpoint).then(setDetails).catch((e) => setError(e.message || 'Loading error.'));
   };
 
   useEffect(load, [mediaType, source, sourceId]);
@@ -41,7 +41,7 @@ export default function ExploreDetail() {
       <div className="text-sm text-gray-400 space-y-3">
         <p>{error}</p>
         <button onClick={load} className="bg-base-800 hover:bg-base-700 rounded-lg px-4 py-2 text-sm font-medium border border-base-700">
-          Réessayer
+          Try again
         </button>
       </div>
     );
@@ -64,7 +64,7 @@ export default function ExploreDetail() {
   };
 
   const removeFromList = async () => {
-    if (!confirm('Supprimer de votre liste ?')) return;
+    if (!confirm('Remove from your list?')) return;
     setRemoving(true);
     try {
       if (mediaType === 'movie') {
@@ -79,7 +79,7 @@ export default function ExploreDetail() {
   };
 
   const scheduleLabel = details.schedule_day && details.schedule_time
-    ? `${DAYS_FR[details.schedule_day] || details.schedule_day} ${details.schedule_time}`
+    ? `${SHORT_DAYS[details.schedule_day] || details.schedule_day} ${details.schedule_time}`
     : null;
 
   return (
@@ -114,7 +114,7 @@ export default function ExploreDetail() {
             <span>{(details.genres || []).join(', ')}</span>
             {details.note && <span>· ⭐ {details.note.toFixed(1)}</span>}
             {mediaType === 'movie' && details.duration && <span>· {details.duration} min</span>}
-            {mediaType !== 'movie' && <span>· {details.nb_seasons} saisons, {details.nb_episodes} épisodes</span>}
+            {mediaType !== 'movie' && <span>· {details.nb_seasons} {details.nb_seasons === 1 ? 'season' : 'seasons'}, {details.nb_episodes} {details.nb_episodes === 1 ? 'episode' : 'episodes'}</span>}
           </div>
         </div>
       </div>
@@ -122,16 +122,16 @@ export default function ExploreDetail() {
       <ExpandableText text={details.synopsis} className="text-sm text-gray-300 leading-relaxed" />
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400">
-        {details.platform && <span>📺 Disponible sur {details.platform}</span>}
+        {details.platform && <span>📺 Available on {details.platform}</span>}
         {scheduleLabel && <span>📅 {scheduleLabel}</span>}
         {details.added_by_count > 0 && (
-          <span>👥 Ajouté par {details.added_by_count} utilisateur{details.added_by_count > 1 ? 's' : ''}</span>
+          <span>👥 Added by {details.added_by_count} {details.added_by_count === 1 ? 'user' : 'users'}</span>
         )}
       </div>
 
       {details.next_episode?.air_date && (
         <p className="text-xs text-accent-500">
-          ▶️ Prochain épisode : S{details.next_episode.season}E{details.next_episode.episode_number} — {formatDate(details.next_episode.air_date)}
+          ▶️ Next episode: S{details.next_episode.season}E{details.next_episode.episode_number} — {formatDate(details.next_episode.air_date)}
         </p>
       )}
       {details.next_installment?.release_date && (
@@ -147,14 +147,14 @@ export default function ExploreDetail() {
               to={mediaType === 'movie' ? `/films/${details.movie_id}` : `/series/${details.show_id}`}
               className="bg-accent-600 hover:bg-accent-500 text-sm rounded-lg px-4 py-2.5 font-medium"
             >
-              {mediaType === 'movie' ? 'Voir ma fiche' : 'Voir ma fiche (épisodes vus)'}
+              {mediaType === 'movie' ? 'Open in my list' : 'Open in my list (watched episodes)'}
             </Link>
             <button
               onClick={removeFromList}
               disabled={removing}
               className="bg-base-800 hover:bg-red-900/40 text-red-400 disabled:opacity-50 text-sm rounded-lg px-4 py-2.5 font-medium border border-base-700"
             >
-              {removing ? 'Suppression…' : 'Supprimer de ma liste'}
+              {removing ? 'Removing…' : 'Remove from my list'}
             </button>
           </>
         ) : (
@@ -163,14 +163,14 @@ export default function ExploreDetail() {
             disabled={adding}
             className="bg-accent-600 hover:bg-accent-500 disabled:opacity-50 text-sm rounded-lg px-4 py-2.5 font-medium"
           >
-            {adding ? 'Ajout…' : 'Ajouter à ma liste'}
+            {adding ? 'Adding…' : 'Add to my list'}
           </button>
         )}
       </div>
 
       {details.cast?.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold text-gray-400 mb-2">Distribution</h3>
+          <h3 className="text-sm font-semibold text-gray-400 mb-2">Cast</h3>
           <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 gap-3">
             {details.cast.map((c, i) => (
               <button

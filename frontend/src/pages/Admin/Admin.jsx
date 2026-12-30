@@ -77,7 +77,7 @@ export default function Admin() {
 
   const copyDebugLog = async () => {
     const text = (debug?.logs || [])
-      .map((l) => `${new Date(l.at).toLocaleTimeString('fr-FR')} [${l.scope}] ${l.message}`)
+      .map((l) => `${new Date(l.at).toLocaleTimeString('en-GB')} [${l.scope}] ${l.message}`)
       .join('\n');
     await navigator.clipboard.writeText(text);
     setCopied(true);
@@ -89,7 +89,7 @@ export default function Admin() {
   const disable = async (id) => { await api.post(`/admin/users/${id}/disable`); load(); };
   const enable = async (id) => { await api.post(`/admin/users/${id}/enable`); load(); };
   const remove = async (id) => {
-    if (!confirm('Supprimer définitivement ce compte ?')) return;
+    if (!confirm('Permanently delete this account?')) return;
     await api.delete(`/admin/users/${id}`);
     load();
   };
@@ -99,22 +99,22 @@ export default function Admin() {
       <h1 className="text-xl font-bold">Administration</h1>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-gray-400">Inscriptions en attente ({pending?.length ?? 0})</h2>
+        <h2 className="text-sm font-semibold text-gray-400">Pending sign-ups ({pending?.length ?? 0})</h2>
         {pending === null ? (
           <LoadingProgress seconds={pendingLoadingSeconds} />
         ) : pending.length === 0 ? (
-          <p className="text-sm text-gray-500">Aucune demande en attente.</p>
+          <p className="text-sm text-gray-500">No pending requests.</p>
         ) : (
           <div className="space-y-2">
             {pending.map((u) => (
               <div key={u.id} className="flex items-center justify-between bg-base-900 border border-base-700 rounded-lg px-4 py-3">
                 <div>
                   <div className="text-sm font-medium">{u.username}</div>
-                  <div className="text-xs text-gray-400">{u.email} · {new Date(u.created_at).toLocaleDateString('fr-FR')}</div>
+                  <div className="text-xs text-gray-400">{u.email} · {new Date(u.created_at).toLocaleDateString('en-GB')}</div>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => approve(u.id)} className="bg-green-600 hover:bg-green-500 text-xs rounded-lg px-3 py-1.5 font-medium">Approuver</button>
-                  <button onClick={() => refuse(u.id)} className="bg-base-800 hover:bg-red-900/40 text-red-400 text-xs rounded-lg px-3 py-1.5 font-medium border border-base-700">Refuser</button>
+                  <button onClick={() => approve(u.id)} className="bg-green-600 hover:bg-green-500 text-xs rounded-lg px-3 py-1.5 font-medium">Approve</button>
+                  <button onClick={() => refuse(u.id)} className="bg-base-800 hover:bg-red-900/40 text-red-400 text-xs rounded-lg px-3 py-1.5 font-medium border border-base-700">Refuse</button>
                 </div>
               </div>
             ))}
@@ -123,7 +123,7 @@ export default function Admin() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-gray-400">Utilisateurs ({users?.length ?? 0})</h2>
+        <h2 className="text-sm font-semibold text-gray-400">Users ({users?.length ?? 0})</h2>
         {users === null ? (
           <LoadingProgress seconds={usersLoadingSeconds} />
         ) : (
@@ -137,11 +137,11 @@ export default function Admin() {
                 {u.role !== 'admin' && (
                   <div className="flex gap-2">
                     {u.status === 'disabled' ? (
-                      <button onClick={() => enable(u.id)} className="bg-green-600 hover:bg-green-500 text-xs rounded-lg px-3 py-1.5 font-medium">Réactiver</button>
+                      <button onClick={() => enable(u.id)} className="bg-green-600 hover:bg-green-500 text-xs rounded-lg px-3 py-1.5 font-medium">Enable</button>
                     ) : (
-                      <button onClick={() => disable(u.id)} className="bg-base-800 text-xs rounded-lg px-3 py-1.5 font-medium border border-base-700">Désactiver</button>
+                      <button onClick={() => disable(u.id)} className="bg-base-800 text-xs rounded-lg px-3 py-1.5 font-medium border border-base-700">Disable</button>
                     )}
-                    <button onClick={() => remove(u.id)} className="bg-base-800 hover:bg-red-900/40 text-red-400 text-xs rounded-lg px-3 py-1.5 font-medium border border-base-700">Supprimer</button>
+                    <button onClick={() => remove(u.id)} className="bg-base-800 hover:bg-red-900/40 text-red-400 text-xs rounded-lg px-3 py-1.5 font-medium border border-base-700">Delete</button>
                   </div>
                 )}
               </div>
@@ -151,12 +151,12 @@ export default function Admin() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-gray-400">Films incomplets</h2>
+        <h2 className="text-sm font-semibold text-gray-400">Incomplete movies</h2>
         <p className="text-xs text-gray-500">
-          Corrige les statistiques de temps de visionnage cassées (ex. "0 h 0 min" alors que des films ont
-          été vus), les dates de sortie et les affiches manquantes : les films ajoutés via d'anciennes sources
-          n'ont parfois ni durée, ni date fiable, ni image tant qu'ils n'ont pas été réparés. Répare tout le
-          catalogue en une fois plutôt que d'attendre que ça se fasse tout seul au fil des visites.
+          Fixes broken watch time statistics (e.g. "0 h 0 min" although movies were watched), release dates
+          and missing posters: movies added through older sources may have no runtime, no reliable date and
+          no image until they are repaired. Repairs the whole catalog at once instead of waiting for it to
+          happen as pages are visited.
         </p>
         <div className="flex items-center gap-3">
           <button
@@ -165,21 +165,21 @@ export default function Admin() {
             className="bg-accent-600 hover:bg-accent-500 disabled:opacity-40 text-xs rounded-lg px-3 py-2 font-medium"
           >
             {movieBackfill?.running
-              ? 'Réparation en cours…'
-              : `Réparer les films incomplets (${movieBackfill?.count ?? '…'})`}
+              ? 'Repairing…'
+              : `Repair incomplete movies (${movieBackfill?.count ?? '…'})`}
           </button>
           {movieBackfill?.running && (
-            <span className="text-xs text-gray-500">Active le mode debug ci-dessous pour suivre la progression.</span>
+            <span className="text-xs text-gray-500">Turn on debug mode below to follow the progress.</span>
           )}
         </div>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-gray-400">Réparation complète du catalogue films</h2>
+        <h2 className="text-sm font-semibold text-gray-400">Full repair of the movie catalog</h2>
         <p className="text-xs text-gray-500">
-          Récupère affiches, backdrops, durées, dates de sortie et synopsis manquants via plusieurs sources
-          (TMDB, Wikidata, Wikipédia, JustWatch, iTunes). Préserve les données existantes si une source échoue.
-          Utile après une migration ou si des films apparaissent sans image/infos.
+          Fetches missing posters, backdrops, runtimes, release dates and synopses from several sources
+          (TMDB, Wikidata, Wikipedia, JustWatch, iTunes). Keeps the existing data if a source fails.
+          Useful after a migration, or when movies show up without an image or details.
         </p>
         <div className="space-y-2">
           <div className="flex items-center gap-3 flex-wrap">
@@ -189,29 +189,29 @@ export default function Admin() {
               className="bg-orange-600 hover:bg-orange-500 disabled:opacity-40 text-xs rounded-lg px-3 py-2 font-medium"
             >
               {fullRepair?.running
-                ? `Réparation en cours… ({fullRepair.fixed ?? 0}/{fullRepair.total})`
-                : `Réparer TOUT le catalogue (${fullRepair?.total ?? '…'} films)`}
+                ? `Repairing… (${fullRepair.fixed ?? 0}/${fullRepair.total})`
+                : `Repair the WHOLE catalog (${fullRepair?.total ?? '…'} movies)`}
             </button>
             {fullRepair?.running && (
-              <span className="text-xs text-gray-500">Active le mode debug ci-dessous pour suivre la progression détaillée.</span>
+              <span className="text-xs text-gray-500">Turn on debug mode below to follow the detailed progress.</span>
             )}
           </div>
           {fullRepair && !fullRepair.running && fullRepair.total > 0 && (
             <p className="text-xs text-green-400">
               {fullRepair.fixed > 0
-                ? `✅ ${fullRepair.fixed} film${fullRepair.fixed > 1 ? 's' : ''} corrigé${fullRepair.fixed > 1 ? 's' : ''} sur ${fullRepair.total}`
-                : 'Aucun film à corriger, tout est complet !'}
+                ? `✅ ${fullRepair.fixed} of ${fullRepair.total} movies fixed`
+                : 'No movies to fix, everything is complete!'}
             </p>
           )}
           {fullRepair && fullRepair.total === 0 && (
-            <p className="text-xs text-gray-500">Aucun film en base de données.</p>
+            <p className="text-xs text-gray-500">No movies in the database.</p>
           )}
         </div>
       </section>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-gray-400">Mode debug</h2>
+          <h2 className="text-sm font-semibold text-gray-400">Debug mode</h2>
           <div className="flex gap-2">
             {debug?.enabled && (
               <button
@@ -219,7 +219,7 @@ export default function Admin() {
                 disabled={!debug.logs?.length}
                 className="bg-base-800 hover:bg-base-700 text-xs rounded-lg px-3 py-1.5 font-medium border border-base-700 disabled:opacity-40"
               >
-                {copied ? 'Copié !' : 'Copier le journal'}
+                {copied ? 'Copied!' : 'Copy the log'}
               </button>
             )}
             <button
@@ -228,23 +228,23 @@ export default function Admin() {
                 debug?.enabled ? 'bg-red-900/40 text-red-400 border border-base-700' : 'bg-accent-600 hover:bg-accent-500'
               }`}
             >
-              {debug?.enabled ? 'Désactiver' : 'Activer'}
+              {debug?.enabled ? 'Turn off' : 'Turn on'}
             </button>
           </div>
         </div>
         <p className="text-xs text-gray-500">
-          Active la journalisation détaillée (chaque appel externe, rafraîchissement des tendances…) pour
-          diagnostiquer une page qui charge sans fin ou qui reste vide. Active-le, va reproduire le problème
-          ailleurs sur le site, puis reviens ici — les logs se rafraîchissent automatiquement.
+          Turns on detailed logging (every outside call, trending refreshes…) to find out why a page keeps
+          loading or stays empty. Turn it on, reproduce the problem elsewhere on the site, then come back
+          here: the logs refresh automatically.
         </p>
         {debug?.enabled && (
           <div className="bg-black/40 border border-base-700 rounded-lg p-3 max-h-96 overflow-y-auto font-mono text-[11px] space-y-1">
             {!debug.logs?.length ? (
-              <p className="text-gray-500">En attente d'activité…</p>
+              <p className="text-gray-500">Waiting for activity…</p>
             ) : (
               debug.logs.map((l, i) => (
                 <div key={i} className="text-gray-300">
-                  <span className="text-gray-600">{new Date(l.at).toLocaleTimeString('fr-FR')}</span>{' '}
+                  <span className="text-gray-600">{new Date(l.at).toLocaleTimeString('en-GB')}</span>{' '}
                   <span className="text-accent-500">[{l.scope}]</span> {l.message}
                 </div>
               ))

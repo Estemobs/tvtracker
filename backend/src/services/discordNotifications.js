@@ -4,10 +4,10 @@ import { cacheShow } from './catalog.js';
 const DISCORD_WEBHOOK_RE = /^https:\/\/(?:canary\.)?(?:discord(?:app)?\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+(?:\?.*)?$/i;
 const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 const MESSAGE_MAX_LENGTH = 300;
-const PLACEHOLDER_RE = /\{(titre|saison|numero|episode|date)\}/g;
+const PLACEHOLDER_RE = /\{(title|season|number|episode|date|titre|saison|numero)\}/g;
 const MENTION_RE = /<@[!&]?\d+>|@everyone|@here/g;
 
-export const DEFAULT_MESSAGE_TEMPLATE = 'Nouvel épisode disponible pour {titre} : {episode}';
+export const DEFAULT_MESSAGE_TEMPLATE = 'New episode available for {title}: {episode}';
 
 let sweepRunning = false;
 let sweepTimer = null;
@@ -17,7 +17,7 @@ export function normalizeDiscordWebhookUrl(value) {
   const trimmed = String(value).trim();
   if (!trimmed) return null;
   if (!DISCORD_WEBHOOK_RE.test(trimmed)) {
-    throw new Error('Lien de webhook Discord invalide.');
+    throw new Error('Invalid Discord webhook link.');
   }
   return trimmed;
 }
@@ -27,12 +27,12 @@ export function normalizeDiscordMessageTemplate(value) {
   const trimmed = String(value).trim();
   if (!trimmed) return null;
   if (trimmed.length > MESSAGE_MAX_LENGTH) {
-    throw new Error(`Le message est trop long (${MESSAGE_MAX_LENGTH} caractères max).`);
+    throw new Error(`The message is too long (${MESSAGE_MAX_LENGTH} characters max).`);
   }
   return trimmed;
 }
 
-// Placeholders: {titre} nom de la série, {episode} "S1E5", {saison}, {numero}, {date} de diffusion.
+// Placeholders: {title}, {episode} "S1E5", {season}, {number}, {date} (air date). Templates saved with the older French names ({titre}, {saison}, {numero}) keep working.
 export function renderMessageTemplate(template, vars) {
   return template.replace(PLACEHOLDER_RE, (_, key) => vars[key] ?? '');
 }
@@ -45,17 +45,22 @@ export async function sendWebhook(url, payload) {
   });
 
   if (!response.ok && response.status !== 204) {
-    throw new Error(`Discord a refusé le webhook (${response.status}).`);
+    throw new Error(`Discord refused the webhook (${response.status}).`);
   }
 }
 
 export function buildPayload(showTitle, nextEpisode, poster, messageTemplate) {
   const episodeLabel = `S${nextEpisode.season}E${nextEpisode.episode_number}`;
+  const season = String(nextEpisode.season);
+  const number = String(nextEpisode.episode_number);
   const vars = {
-    titre: showTitle,
-    saison: String(nextEpisode.season),
-    numero: String(nextEpisode.episode_number),
+    title: showTitle,
+    season,
+    number,
     episode: episodeLabel,
+    titre: showTitle,
+    saison: season,
+    numero: number,
     date: nextEpisode.air_date,
   };
   const rendered = renderMessageTemplate(messageTemplate || DEFAULT_MESSAGE_TEMPLATE, vars);
@@ -75,7 +80,7 @@ export function buildPayload(showTitle, nextEpisode, poster, messageTemplate) {
         title: showTitle,
         description,
         color: 0x5865f2,
-        footer: { text: `Diffusion prévue le ${nextEpisode.air_date}` },
+        footer: { text: `Airs on ${nextEpisode.air_date}` },
       },
     ],
   };

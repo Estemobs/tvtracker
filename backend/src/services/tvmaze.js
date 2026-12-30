@@ -22,7 +22,7 @@ async function tvmazeFetch(pathname) {
     throw err;
   }
   if (!resp.ok) {
-    const err = new Error(`Erreur TVmaze (${resp.status})`);
+    const err = new Error(`TVmaze error (${resp.status})`);
     err.status = 502;
     throw err;
   }

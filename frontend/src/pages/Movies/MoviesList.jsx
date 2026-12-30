@@ -32,23 +32,23 @@ export default function MoviesList() {
     try {
       let job = await api.post('/movies/repair-images');
       if (!job.total) {
-        setRepairMessage('Rien à réparer, tout est déjà complet.');
+        setRepairMessage('Nothing to repair, everything is already complete.');
         return;
       }
 
-      setRepairMessage(`Réparation de ${job.total} film${job.total > 1 ? 's' : ''} lancée…`);
+      setRepairMessage(`Repair of ${job.total} ${job.total === 1 ? 'movie' : 'movies'} started…`);
       while (job.running) {
         await new Promise((resolve) => setTimeout(resolve, 1200));
         job = await api.get('/movies/repair-images');
-        setRepairMessage(`Réparation… ${job.done}/${job.total}`);
+        setRepairMessage(`Repairing… ${job.done}/${job.total}`);
       }
 
       load();
       setRepairMessage(job.repaired > 0
-        ? `${job.repaired} film${job.repaired > 1 ? 's' : ''} réparé${job.repaired > 1 ? 's' : ''}.`
-        : 'Réparation terminée.');
+        ? `${job.repaired} ${job.repaired === 1 ? 'movie' : 'movies'} repaired.`
+        : 'Repair finished.');
     } catch (error) {
-      setRepairMessage(error.message || 'La réparation a échoué.');
+      setRepairMessage(error.message || 'The repair failed.');
     } finally {
       setRepairing(false);
     }
@@ -61,18 +61,18 @@ export default function MoviesList() {
   };
 
   const remove = async (movie) => {
-    if (!confirm('Supprimer ce film de votre liste ?')) return;
+    if (!confirm('Remove this movie from your list?')) return;
     setMovies((prev) => prev.filter((m) => m.movie_id !== movie.movie_id));
     await api.delete(`/movies/${movie.movie_id}`);
   };
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-bold">Films</h1>
+      <h1 className="text-xl font-bold">Movies</h1>
 
       <div className="flex flex-wrap gap-2">
         <div className="flex bg-base-800 rounded-lg p-0.5 border border-base-700">
-          {[['to_watch', 'À voir'], ['watched', 'Vus']].map(([v, label]) => (
+          {[['to_watch', 'To watch'], ['watched', 'Watched']].map(([v, label]) => (
             <button
               key={v}
               onClick={() => setFilter(v)}
@@ -89,16 +89,16 @@ export default function MoviesList() {
           onChange={(e) => setSort(e.target.value)}
           className="bg-base-800 border border-base-600 rounded-lg text-xs px-2 py-1.5 text-gray-300"
         >
-          <option value="recent">Date d'ajout</option>
-          <option value="alpha">Titre</option>
-          <option value="note">Note</option>
+          <option value="recent">Date added</option>
+          <option value="alpha">Title</option>
+          <option value="note">Rating</option>
         </select>
         <button
           onClick={repairImages}
           disabled={repairing}
           className="bg-base-800 hover:bg-base-700 border border-base-600 text-xs rounded-lg px-3 py-1.5 font-medium text-gray-300 disabled:opacity-40"
         >
-          {repairing ? 'Réparation…' : 'Réparer les images'}
+          {repairing ? 'Repairing…' : 'Repair images'}
         </button>
       </div>
 
@@ -107,7 +107,7 @@ export default function MoviesList() {
       {movies === null ? (
         <PosterGridSkeleton />
       ) : movies.length === 0 ? (
-        <p className="text-gray-400 text-sm">Aucun film pour le moment. Direction l'onglet Explorer !</p>
+        <p className="text-gray-400 text-sm">No movies yet. Head to the Explore tab!</p>
       ) : (
         <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
           {movies.map((m) => (

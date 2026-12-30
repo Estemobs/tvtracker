@@ -53,7 +53,7 @@ export async function importTvTimeArchive(buffer, userId, onProgress = () => {})
   try {
     zip = new AdmZip(buffer);
   } catch {
-    const err = new Error("Le fichier fourni n'est pas une archive ZIP valide.");
+    const err = new Error("The file is not a valid ZIP archive.");
     err.status = 400;
     throw err;
   }
@@ -69,7 +69,7 @@ async function runImport(zip, userId, onProgress) {
   const moviesEntry = zip.getEntry(MOVIES_FILE);
   if (!episodesEntry || !moviesEntry) {
     const err = new Error(
-      `Archive TV Time invalide : ${EPISODES_FILE} et ${MOVIES_FILE} sont attendus (export RGPD depuis gdpr.tvtime.com).`
+      `Invalid TV Time archive: ${EPISODES_FILE} and ${MOVIES_FILE} are expected (GDPR export from gdpr.tvtime.com).`
     );
     err.status = 400;
     throw err;

@@ -40,27 +40,27 @@ router.get('/movies/missing-duration-count', (req, res) => {
 });
 
 router.post('/movies/backfill-durations', (req, res) => {
-  if (backfillRunning) return res.status(409).json({ error: 'Une réparation est déjà en cours.' });
+  if (backfillRunning) return res.status(409).json({ error: 'A repair is already running.' });
   const rows = db.prepare(`SELECT source, source_id FROM movies WHERE ${MISSING_INFO_WHERE}`).all();
-  if (!rows.length) return res.json({ message: 'Aucun film à réparer.', count: 0 });
+  if (!rows.length) return res.json({ message: 'No movies to repair.', count: 0 });
 
   backfillRunning = true;
-  debugLog('backfill', `Réparation de ${rows.length} films incomplets démarrée.`);
+  debugLog('backfill', `Repair of ${rows.length} incomplete movies started.`);
   mapWithLimit(rows, 2, async (r) => {
     try {
       await repairMovie(r);
     } catch (error) {
-      debugLog('backfill', `Échec pour ${r.source}:${r.source_id} : ${error.message}`);
+      debugLog('backfill', `Failed for ${r.source}:${r.source_id}: ${error.message}`);
     }
   })
-    .then(() => debugLog('backfill', `Réparation terminée (${rows.length} films traités).`))
+    .then(() => debugLog('backfill', `Repair finished (${rows.length} movies processed).`))
     .finally(() => { backfillRunning = false; });
 
-  res.json({ message: `Réparation de ${rows.length} films lancée en arrière-plan.`, count: rows.length });
+  res.json({ message: `Repair of ${rows.length} movies started in the background.`, count: rows.length });
 });
 
 /// ///////////////////////////////////////////////////////////
-/// RÉPARATION COMPLÈTE DU CATALOGUE FILMS (avec fallbacks multi-sources)
+/// FULL REPAIR OF THE MOVIE CATALOG (with fallbacks across several sources)
 /// ///////////////////////////////////////////////////////////
 
 let fullRepairRunning = false;
@@ -73,11 +73,11 @@ router.get('/movies/full-repair-status', (req, res) => {
 });
 
 async function findBestPoster(title, releaseDate, imdbId = null) {
-  // 1. TMDB (meilleure couverture)
+  // 1. TMDB (best coverage)
   const tmdbPoster = await tmdb.findPoster(title, { year: releaseDate?.slice(0, 4) }).catch(() => null);
   if (tmdbPoster) return { poster: tmdbPoster, source: 'tmdb' };
 
-  // 2. Wikidata via IMDb ID
+  // 2. Wikidata, through the IMDb id
   if (imdbId) {
     const wikibaseItem = await wikidata.findByImdbId(imdbId).catch(() => null);
     if (wikibaseItem) {
@@ -86,7 +86,7 @@ async function findBestPoster(title, releaseDate, imdbId = null) {
     }
   }
 
-  // 3. Wikipédia française
+  // 3. French Wikipedia
   const frArticle = await wikipedia.findFrenchArticle(title).catch(() => null);
   if (frArticle?.wikibase_item) {
     const wdPoster = await wikidata.getPoster(frArticle.wikibase_item).catch(() => null);
@@ -97,14 +97,14 @@ async function findBestPoster(title, releaseDate, imdbId = null) {
 }
 
 async function findBestBackdrop(title, releaseDate, imdbId = null, fallbackPoster = null) {
-  // TMDB n'a pas de backdrop dédié gratuit, on réutilise le poster
-  // Wikidata n'a pas de backdrop
-  // On retourne le poster comme fallback
+  // TMDB has no dedicated free backdrop, so the poster is reused
+  // Wikidata has no backdrop
+  // The poster is returned as the fallback
   return fallbackPoster;
 }
 
 async function findDurationAndRelease(title, releaseDate) {
-  // JustWatch a les durées et dates précises
+  // JustWatch has accurate runtimes and dates
   const jw = await justwatch.findByTitle(title, 'MOVIE').catch(() => null);
   if (jw) {
     return {
@@ -116,7 +116,7 @@ async function findDurationAndRelease(title, releaseDate) {
 }
 
 async function findSynopsis(title, source, sourceId) {
-  // Essaie la source d'origine d'abord
+  // Try the original source first
   try {
     if (source === 'itunes') {
       const details = await itunes.getMovieDetails(sourceId);
@@ -134,18 +134,18 @@ async function repairSingleMovie(movie) {
   let updated = false;
   const updates = {};
 
-  // 1. Poster manquant
+  // 1. Missing poster
   if (!movie.poster || !movie.backdrop) {
     const posterResult = await findBestPoster(title, release_date, imdb_id);
     if (posterResult?.poster) {
       updates.poster = posterResult.poster;
       if (!movie.backdrop) updates.backdrop = posterResult.poster;
       updated = true;
-      debugLog('full-repair', `Poster trouvé pour "${title}" via ${posterResult.source}`);
+      debugLog('full-repair', `Poster found for "${title}" via ${posterResult.source}`);
     }
   }
 
-  // 2. Durée / date de sortie manquantes
+  // 2. Missing runtime / release date
   if (!movie.duration || !movie.release_date) {
     const details = await findDurationAndRelease(title, release_date);
     if (details.duration && !movie.duration) {
@@ -158,7 +158,7 @@ async function repairSingleMovie(movie) {
     }
   }
 
-  // 3. Synopsis manquant
+  // 3. Missing synopsis
   if (!movie.synopsis || movie.synopsis === '') {
     const synopsis = await findSynopsis(title, source, source_id);
     if (synopsis) {
@@ -179,7 +179,7 @@ async function repairSingleMovie(movie) {
 }
 
 router.post('/movies/full-repair', (req, res) => {
-  if (fullRepairRunning) return res.status(409).json({ error: 'Une réparation complète est déjà en cours.' });
+  if (fullRepairRunning) return res.status(409).json({ error: 'A full repair is already running.' });
 
   const movies = db.prepare(`
     SELECT id, source, source_id, imdb_id, title, poster, backdrop, duration, release_date, synopsis
@@ -187,14 +187,14 @@ router.post('/movies/full-repair', (req, res) => {
     ORDER BY updated_at ASC
   `).all();
 
-  if (!movies.length) return res.json({ message: 'Aucun film en base.', total: 0, fixed: 0 });
+  if (!movies.length) return res.json({ message: 'No movies in the database.', total: 0, fixed: 0 });
 
   fullRepairRunning = true;
 
-  debugLog('full-repair', `Réparation complète démarrée pour ${movies.length} films.`);
+  debugLog('full-repair', `Full repair started for ${movies.length} movies.`);
 
-  // ÉTAPE 1: Réparer les liaisons user_movies orphelines (IDs cassés par migration)
-  // Nécessite la migration 012 (source/source_id dans user_movies)
+  // STEP 1: repair orphaned user_movies links (ids broken by a migration)
+  // Needs migration 012 (source/source_id in user_movies)
   let relinkedCount = 0;
   try {
     const orphaned = db.prepare(`
@@ -205,7 +205,7 @@ router.post('/movies/full-repair', (req, res) => {
     `).all();
 
     if (orphaned.length > 0) {
-      debugLog('full-repair', `${orphaned.length} liaisons orphelines détectées avec source/source_id, réparation...`);
+      debugLog('full-repair', `${orphaned.length} orphaned links found with source/source_id, repairing...`);
       const movieMap = new Map();
       db.prepare(`SELECT id, source, source_id FROM movies`).all().forEach(m => {
         movieMap.set(`${m.source}:${m.source_id}`, m.id);
@@ -222,32 +222,32 @@ router.post('/movies/full-repair', (req, res) => {
         }
       });
       tx();
-      debugLog('full-repair', `${relinkedCount}/${orphaned.length} liaisons rétablies.`);
+      debugLog('full-repair', `${relinkedCount}/${orphaned.length} links restored.`);
     }
   } catch (e) {
-    debugLog('full-repair', `Réparation orphelins ignorée (migration 012 manquante ou erreur) : ${e.message}`);
+    debugLog('full-repair', `Orphan repair skipped (migration 012 missing, or error): ${e.message}`);
   }
 
   mapWithLimit(movies, 2, async (movie) => {
     try {
       return await repairSingleMovie(movie);
     } catch (error) {
-      debugLog('full-repair', `Échec pour ${movie.title} (${movie.source}:${movie.source_id}) : ${error.message}`);
+      debugLog('full-repair', `Failed for ${movie.title} (${movie.source}:${movie.source_id}): ${error.message}`);
       return false;
     }
   })
     .then((results) => {
       const fixedCount = results.filter(Boolean).length;
-      debugLog('full-repair', `Réparation complète terminée : ${fixedCount}/${movies.length} films corrigés, ${relinkedCount} liaisons user_movies rétablies.`);
+      debugLog('full-repair', `Full repair finished: ${fixedCount}/${movies.length} movies fixed, ${relinkedCount} user_movies links restored.`);
       fullRepairRunning = false;
     })
     .catch((err) => {
-      debugLog('full-repair', `Erreur fatale : ${err.message}`);
+      debugLog('full-repair', `Fatal error: ${err.message}`);
       fullRepairRunning = false;
     });
 
   res.json({
-    message: `Réparation complète de ${movies.length} films lancée en arrière-plan.`,
+    message: `Full repair of ${movies.length} movies started in the background.`,
     total: movies.length,
     fixed: 0
   });
@@ -268,39 +268,39 @@ router.get('/users', (req, res) => {
 router.post('/users/:id/approve', (req, res) => {
   const result = db.prepare(`UPDATE users SET status = 'active' WHERE id = ? AND status = 'pending'`)
     .run(req.params.id);
-  if (result.changes === 0) return res.status(404).json({ error: 'Utilisateur en attente introuvable.' });
-  res.json({ message: 'Compte approuvé.' });
+  if (result.changes === 0) return res.status(404).json({ error: 'Pending user not found.' });
+  res.json({ message: 'Account approved.' });
 });
 
 router.post('/users/:id/refuse', (req, res) => {
   const result = db.prepare(`UPDATE users SET status = 'refused' WHERE id = ? AND status = 'pending'`)
     .run(req.params.id);
-  if (result.changes === 0) return res.status(404).json({ error: 'Utilisateur en attente introuvable.' });
-  res.json({ message: 'Inscription refusée.' });
+  if (result.changes === 0) return res.status(404).json({ error: 'Pending user not found.' });
+  res.json({ message: 'Sign-up refused.' });
 });
 
 router.post('/users/:id/disable', (req, res) => {
   if (Number(req.params.id) === req.user.id) {
-    return res.status(400).json({ error: 'Vous ne pouvez pas désactiver votre propre compte.' });
+    return res.status(400).json({ error: 'You cannot disable your own account.' });
   }
   const result = db.prepare(`UPDATE users SET status = 'disabled' WHERE id = ?`).run(req.params.id);
-  if (result.changes === 0) return res.status(404).json({ error: 'Utilisateur introuvable.' });
-  res.json({ message: 'Compte désactivé.' });
+  if (result.changes === 0) return res.status(404).json({ error: 'User not found.' });
+  res.json({ message: 'Account disabled.' });
 });
 
 router.post('/users/:id/enable', (req, res) => {
   const result = db.prepare(`UPDATE users SET status = 'active' WHERE id = ?`).run(req.params.id);
-  if (result.changes === 0) return res.status(404).json({ error: 'Utilisateur introuvable.' });
-  res.json({ message: 'Compte réactivé.' });
+  if (result.changes === 0) return res.status(404).json({ error: 'User not found.' });
+  res.json({ message: 'Account enabled again.' });
 });
 
 router.delete('/users/:id', (req, res) => {
   if (Number(req.params.id) === req.user.id) {
-    return res.status(400).json({ error: 'Vous ne pouvez pas supprimer votre propre compte.' });
+    return res.status(400).json({ error: 'You cannot delete your own account.' });
   }
   const result = db.prepare('DELETE FROM users WHERE id = ?').run(req.params.id);
-  if (result.changes === 0) return res.status(404).json({ error: 'Utilisateur introuvable.' });
-  res.json({ message: 'Compte supprimé.' });
+  if (result.changes === 0) return res.status(404).json({ error: 'User not found.' });
+  res.json({ message: 'Account deleted.' });
 });
 
 export default router;

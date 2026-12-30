@@ -9,10 +9,10 @@ describe('safeAvatarExtension', () => {
   });
 
   it('ignores the original filename and rejects dangerous MIME types', () => {
-    expect(() => safeAvatarExtension('text/html')).toThrow(/Format d'image/);
-    expect(() => safeAvatarExtension('image/svg+xml')).toThrow(/Format d'image/);
-    expect(() => safeAvatarExtension('application/javascript')).toThrow(/Format d'image/);
-    expect(() => safeAvatarExtension('')).toThrow(/Format d'image/);
+    expect(() => safeAvatarExtension('text/html')).toThrow(/image format/);
+    expect(() => safeAvatarExtension('image/svg+xml')).toThrow(/image format/);
+    expect(() => safeAvatarExtension('application/javascript')).toThrow(/image format/);
+    expect(() => safeAvatarExtension('')).toThrow(/image format/);
   });
 
   it('never serves legacy .html/.svg uploads', () => {

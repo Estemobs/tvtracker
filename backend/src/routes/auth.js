@@ -13,24 +13,24 @@ const loginLimiter = rateLimit({
   limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Trop de tentatives, réessayez plus tard.' },
+  message: { error: 'Too many attempts, try again later.' },
 });
 
 // Registration is a public, unauthenticated endpoint that writes to the DB — rate-limit harder
-// than login to prevent mass fake-account creation (per cahier des charges admin validation flow).
+// than login to prevent mass fake-account creation (see the admin approval flow in specification.md).
 const registerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 5,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Trop de demandes d\'inscription depuis cette adresse, réessayez plus tard.' },
+  message: { error: 'Too many sign-up requests from this address, try again later.' },
 });
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-const SUCCESS_MESSAGE = 'Votre compte doit être approuvé par un administrateur avant de pouvoir vous connecter.';
+const SUCCESS_MESSAGE = 'An administrator must approve your account before you can sign in.';
 
 router.post('/register', registerLimiter, (req, res) => {
   const { username, email, password, confirmPassword, website } = req.body || {};
@@ -42,21 +42,21 @@ router.post('/register', registerLimiter, (req, res) => {
   }
 
   if (!username || !email || !password || !confirmPassword) {
-    return res.status(400).json({ error: 'Tous les champs sont requis.' });
+    return res.status(400).json({ error: 'All fields are required.' });
   }
   if (!isValidEmail(email)) {
-    return res.status(400).json({ error: 'E-mail invalide.' });
+    return res.status(400).json({ error: 'Invalid email.' });
   }
   if (password.length < 8) {
-    return res.status(400).json({ error: 'Le mot de passe doit contenir au moins 8 caractères.' });
+    return res.status(400).json({ error: 'The password must be at least 8 characters long.' });
   }
   if (password !== confirmPassword) {
-    return res.status(400).json({ error: 'Les mots de passe ne correspondent pas.' });
+    return res.status(400).json({ error: 'The passwords do not match.' });
   }
 
   const existing = db.prepare('SELECT id FROM users WHERE email = ? OR username = ?').get(email, username);
   if (existing) {
-    return res.status(409).json({ error: 'Un compte existe déjà avec cet e-mail ou ce nom d\'utilisateur.' });
+    return res.status(409).json({ error: 'An account with this email or username already exists.' });
   }
 
   const password_hash = bcrypt.hashSync(password, 12);
@@ -72,7 +72,7 @@ router.post('/register', registerLimiter, (req, res) => {
 router.post('/login', loginLimiter, (req, res) => {
   const { identifier, password } = req.body || {};
   if (!identifier || !password) {
-    return res.status(400).json({ error: 'Identifiant et mot de passe requis.' });
+    return res.status(400).json({ error: 'Login and password are required.' });
   }
 
   const user = db.prepare('SELECT * FROM users WHERE email = ? OR username = ?').get(identifier, identifier);
@@ -81,7 +81,7 @@ router.post('/login', loginLimiter, (req, res) => {
   }
 
   if (user.locked_until && new Date(user.locked_until) > new Date()) {
-    return res.status(423).json({ error: 'Compte temporairement verrouillé suite à plusieurs échecs. Réessayez plus tard.' });
+    return res.status(423).json({ error: 'Account temporarily locked after several failed attempts. Try again later.' });
   }
 
   const valid = bcrypt.compareSync(password, user.password_hash);
@@ -96,13 +96,13 @@ router.post('/login', loginLimiter, (req, res) => {
   }
 
   if (user.status === 'pending') {
-    return res.status(403).json({ error: 'Votre compte est en attente de validation par un administrateur.' });
+    return res.status(403).json({ error: 'Your account is waiting for an administrator to approve it.' });
   }
   if (user.status === 'refused') {
-    return res.status(403).json({ error: 'Votre inscription a été refusée.' });
+    return res.status(403).json({ error: 'Your sign-up was refused.' });
   }
   if (user.status === 'disabled') {
-    return res.status(403).json({ error: 'Votre compte a été désactivé.' });
+    return res.status(403).json({ error: 'Your account has been disabled.' });
   }
 
   db.prepare('UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE id = ?').run(user.id);
@@ -126,7 +126,7 @@ router.post('/login', loginLimiter, (req, res) => {
 router.post('/logout', (req, res) => {
   const { maxAge, ...options } = authCookieOptions();
   res.clearCookie(SESSION_COOKIE, options);
-  res.json({ message: 'Déconnecté.' });
+  res.json({ message: 'Signed out.' });
 });
 
 router.get('/me', requireAuth, (req, res) => {

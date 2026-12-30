@@ -286,7 +286,7 @@ export async function getPersonFilmography(personId) {
   // This used to resolve every film to a French Wikipedia article + poster right here (2 calls
   // each), so opening an actor's page fired up to ~60 concurrent Wikidata/Wikipedia requests —
   // enough on its own to trip their rate limiter and leave the whole modal stuck loading. Same
-  // fix as the Explorer's Top10/Nouveautés rows: show the title as-is (no extra calls at all
+  // fix as the Explorer's Top10/New releases rows: show the title as-is (no extra calls at all
   // beyond the one SPARQL query above), resolve to this app's catalog only for the one title
   // someone actually clicks (see GET /explore/resolve, reused by the frontend for both).
   return films.map((film) => ({ ...film, media_type: 'movie' }));

@@ -4,7 +4,7 @@ export function trustedProxyCount(env = process.env) {
   const value = String(env.TRUST_PROXY ?? '').trim();
   if (value === '') return 0;
   if (!/^\d{1,2}$/.test(value)) {
-    throw new Error(`TRUST_PROXY doit être un nombre de proxys (0, 1, 2…), pas « ${value} ».`);
+    throw new Error(`TRUST_PROXY must be a number of proxies (0, 1, 2…), not "${value}".`);
   }
   return Number(value);
 }

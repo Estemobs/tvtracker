@@ -118,4 +118,12 @@ describe('Discord notifications', () => {
     await notifications.sweepDiscordNotifications();
     expect(tvmaze.getShowDetails).not.toHaveBeenCalled();
   });
+
+  it('renders both the English placeholders and the older French ones', () => {
+    const next = episode(2, 5, '2026-01-31');
+    const text = (template) => notifications.buildPayload('Show', next, null, template).embeds[0].description;
+    expect(text(null)).toBe('New episode available for Show: S2E5');
+    expect(text('{title} {season} {number} {date}')).toBe('Show 2 5 2026-01-31');
+    expect(text('{titre} {saison} {numero} {episode}')).toBe('Show 2 5 S2E5');
+  });
 });

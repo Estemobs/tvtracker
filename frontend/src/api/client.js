@@ -30,7 +30,7 @@ async function request(method, url, body, isForm = false) {
   }
 
   if (!resp.ok) {
-    const error = new Error(data?.error || `Erreur (${resp.status})`);
+    const error = new Error(data?.error || `Error (${resp.status})`);
     error.status = resp.status;
     throw error;
   }

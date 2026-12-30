@@ -49,7 +49,7 @@ const upload = multer({
   limits: { fileSize: 3 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (!ALLOWED_AVATAR_MIME_TYPES.includes(file.mimetype)) {
-      return cb(new Error('Format d\'image non supporté.'));
+      return cb(new Error('Unsupported image format.'));
     }
     cb(null, true);
   },
@@ -60,7 +60,7 @@ const uploadArchive = multer({
   limits: { fileSize: 100 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (!file.originalname.toLowerCase().endsWith('.zip') && file.mimetype !== 'application/zip') {
-      return cb(new Error('Un fichier .zip est attendu (export RGPD TV Time).'));
+      return cb(new Error('A .zip file is expected (TV Time GDPR export).'));
     }
     cb(null, true);
   },
@@ -73,7 +73,7 @@ router.patch('/', (req, res) => {
   if (username) { updates.push('username = ?'); values.push(username); }
   if (email) { updates.push('email = ?'); values.push(email); }
   if (language) {
-    if (!['fr', 'en'].includes(language)) return res.status(400).json({ error: 'Langue invalide.' });
+    if (!['fr', 'en'].includes(language)) return res.status(400).json({ error: 'Invalid language.' });
     updates.push('language = ?'); values.push(language);
   }
   if (Object.prototype.hasOwnProperty.call(req.body || {}, 'discord_webhook_url')) {
@@ -92,15 +92,15 @@ router.patch('/', (req, res) => {
       return res.status(400).json({ error: e.message });
     }
   }
-  if (!updates.length) return res.status(400).json({ error: 'Aucune modification fournie.' });
+  if (!updates.length) return res.status(400).json({ error: 'No changes provided.' });
 
   try {
     db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).run(...values, req.user.id);
   } catch (e) {
-    if (e.message.includes('UNIQUE')) return res.status(409).json({ error: 'Nom d\'utilisateur ou e-mail déjà utilisé.' });
+    if (e.message.includes('UNIQUE')) return res.status(409).json({ error: 'Username or email already in use.' });
     throw e;
   }
-  res.json({ message: 'Profil mis à jour.' });
+  res.json({ message: 'Profile updated.' });
 });
 
 // Sends a real webhook call to Discord, so cap it hard enough to prevent someone from turning
@@ -111,7 +111,7 @@ const discordTestLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => String(req.user.id),
-  message: { error: 'Trop de tests envoyés, réessaie dans quelques minutes.' },
+  message: { error: 'Too many tests sent, try again in a few minutes.' },
 });
 
 router.post('/discord-webhook/test', discordTestLimiter, async (req, res) => {
@@ -124,7 +124,7 @@ router.post('/discord-webhook/test', discordTestLimiter, async (req, res) => {
   } catch (e) {
     return res.status(400).json({ error: e.message });
   }
-  if (!webhookUrl) return res.status(400).json({ error: 'Aucun lien de webhook Discord à tester.' });
+  if (!webhookUrl) return res.status(400).json({ error: 'No Discord webhook link to test.' });
 
   let messageTemplate;
   try {
@@ -136,18 +136,18 @@ router.post('/discord-webhook/test', discordTestLimiter, async (req, res) => {
   }
 
   const exampleEpisode = { season: 1, episode_number: 1, air_date: new Date().toISOString().slice(0, 10) };
-  const payload = buildPayload('Ma Série (exemple)', exampleEpisode, null, messageTemplate);
+  const payload = buildPayload('My Series (example)', exampleEpisode, null, messageTemplate);
 
   try {
     await sendWebhook(webhookUrl, payload);
   } catch (e) {
     return res.status(502).json({ error: e.message });
   }
-  res.json({ message: 'Notification de test envoyée sur Discord.' });
+  res.json({ message: 'Test notification sent to Discord.' });
 });
 
 router.post('/avatar', upload.single('avatar'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'Fichier requis.' });
+  if (!req.file) return res.status(400).json({ error: 'A file is required.' });
   const avatarPath = `/uploads/${req.file.filename}`;
   db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(avatarPath, req.user.id);
   res.json({ avatar: avatarPath });
@@ -155,16 +155,16 @@ router.post('/avatar', upload.single('avatar'), (req, res) => {
 
 router.patch('/password', (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
-  if (!currentPassword || !newPassword) return res.status(400).json({ error: 'Champs requis.' });
-  if (newPassword.length < 8) return res.status(400).json({ error: 'Le nouveau mot de passe doit contenir au moins 8 caractères.' });
+  if (!currentPassword || !newPassword) return res.status(400).json({ error: 'All fields are required.' });
+  if (newPassword.length < 8) return res.status(400).json({ error: 'The new password must be at least 8 characters long.' });
 
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
   if (!bcrypt.compareSync(currentPassword, user.password_hash)) {
-    return res.status(401).json({ error: 'Mot de passe actuel incorrect.' });
+    return res.status(401).json({ error: 'The current password is wrong.' });
   }
   const password_hash = bcrypt.hashSync(newPassword, 12);
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(password_hash, req.user.id);
-  res.json({ message: 'Mot de passe mis à jour.' });
+  res.json({ message: 'Password updated.' });
 });
 
 router.get('/stats', (req, res) => {
@@ -237,19 +237,19 @@ router.get('/stats', (req, res) => {
 router.post('/import/tvtime', (req, res, next) => {
   uploadArchive.single('archive')(req, res, (err) => {
     // multer errors (file too large, wrong extension) never reach our route handler otherwise —
-    // they'd fall through to the generic error middleware with an unhelpful English message.
+    // they'd fall through to the generic error middleware with an unhelpful message.
     if (err) {
       console.error('[import/tvtime] upload rejected:', err);
       const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
       const message = err.code === 'LIMIT_FILE_SIZE'
-        ? 'Fichier trop volumineux (limite 100 Mo).'
-        : err.message || 'Fichier invalide.';
+        ? 'File too large (limit: 100 MB).'
+        : err.message || 'Invalid file.';
       return res.status(status).json({ error: message });
     }
     next();
   });
 }, (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'Fichier requis.' });
+  if (!req.file) return res.status(400).json({ error: 'A file is required.' });
   pruneOldJobs();
 
   const mem = process.memoryUsage();
@@ -271,7 +271,7 @@ router.post('/import/tvtime', (req, res, next) => {
       // more useful for diagnosing a failed import than a generic "something went wrong".
       console.error(`[import/tvtime] job ${jobId} failed:`, e);
       job.status = 'error';
-      job.error = e.message || "Une erreur inattendue est survenue pendant l'import.";
+      job.error = e.message || "An unexpected error occurred during the import.";
       job.finishedAt = Date.now();
     });
 
@@ -280,7 +280,7 @@ router.post('/import/tvtime', (req, res, next) => {
 
 router.get('/import/tvtime/:jobId', (req, res) => {
   const job = importJobs.get(req.params.jobId);
-  if (!job) return res.status(404).json({ error: 'Import introuvable ou expiré.' });
+  if (!job) return res.status(404).json({ error: 'Import not found or expired.' });
   res.json({ status: job.status, progress: job.progress, result: job.result, error: job.error });
 });
 
