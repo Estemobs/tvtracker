@@ -63,8 +63,8 @@ describe('backup before an update', () => {
     const db = await boot();
     db.prepare(`INSERT INTO users (username, email, password_hash, role, status)
       VALUES ('alice', 'alice@example.com', 'hash', 'user', 'active')`).run();
-    // Pretend the last migration is new; it fails, as its column already exists.
-    const last = db.prepare('SELECT max(name) n FROM _migrations').get().n;
+    // Pretend this migration is new; it fails, as its columns already exist.
+    const last = '012_add_source_to_user_movies.sql';
     db.prepare('DELETE FROM _migrations WHERE name = ?').run(last);
     db.close();
     await expect(boot()).rejects.toThrow();
