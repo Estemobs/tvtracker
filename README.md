@@ -84,12 +84,15 @@ Chaque push sur `main` republie l'image sur GHCR ; sur un serveur lancé avec [`
 |---|---|---|
 | `JWT_SECRET` | Signature des sessions — générer avec `openssl rand -hex 32` | ✅ |
 | `COOKIE_SECURE` | Cookie de session `Secure` : `1` derrière HTTPS, `0` en HTTP LAN | non (0) |
+| `TRUST_PROXY` | Nombre de reverse proxys devant l'application : `1` derrière un seul proxy, `0` en accès direct | non (0) |
 | `ADMIN_USERNAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Compte admin initial | ✅ |
 | `PORT` | Port HTTP exposé | non (3000) |
 | `MOVIE_PROVIDER` | Source des films : `cinemeta` (défaut) ou `wikipedia` (retour arrière pendant la migration) | non (cinemeta) |
 | `BACKUP_KEEP` | Nombre de sauvegardes de la base à garder, `0` pour les désactiver | non (7) |
 
 > Derrière un reverse proxy HTTPS, définissez `COOKIE_SECURE=1` pour que le cookie de session soit marqué `Secure`. En HTTP simple sur le LAN, laissez `0` pour ne pas casser le login.
+>
+> Définissez aussi `TRUST_PROXY=1` : sans cela, tous les visiteurs semblent venir de l'adresse du proxy et partagent les mêmes limites de connexion. Ne mettez jamais un nombre plus grand que le nombre réel de proxys, sinon un visiteur pourrait contourner ces limites.
 
 Les sessions navigateur utilisent un cookie `HttpOnly` (`tvtracker_session`) : le JWT n'est plus stocké dans `localStorage`. Les anciens jetons `localStorage` sont supprimés au chargement. `POST /api/auth/login` ne renvoie plus de `token` dans le JSON ; le middleware accepte encore un Bearer existant pour compatibilité, mais les nouveaux clients doivent utiliser le cookie de session.
 
