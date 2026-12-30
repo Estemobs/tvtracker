@@ -8,6 +8,7 @@ import { db, DATA_DIR } from '../db/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { ALLOWED_AVATAR_MIME_TYPES, safeAvatarExtension } from '../utils/uploads.js';
 import { importTvTimeArchive } from '../services/tvtimeImport.js';
+import { reopenCompletedShows } from '../services/showStatus.js';
 import {
   normalizeDiscordWebhookUrl,
   normalizeDiscordMessageTemplate,
@@ -206,6 +207,7 @@ router.get('/stats', (req, res) => {
     GROUP BY s.id ORDER BY minutes DESC LIMIT 10
   `).all(userId);
 
+  reopenCompletedShows();
   const completedShows = db.prepare(`
     SELECT s.source, s.source_id, s.title, s.poster, s.type FROM user_shows us JOIN shows s ON s.id = us.show_id
     WHERE us.user_id = ? AND us.status = 'completed'

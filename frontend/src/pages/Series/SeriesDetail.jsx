@@ -204,8 +204,9 @@ export default function SeriesDetail() {
       {tab === 'episodes' && (
         <div className="space-y-2">
           {show.seasons.map((season) => {
-            const seasonWatched = season.episodes.every((e) => e.watched);
             const hasAired = (ep) => ep.air_date && new Date(ep.air_date) <= new Date();
+            const available = season.episodes.filter((e) => hasAired(e) || e.watched);
+            const seasonWatched = available.length > 0 && available.every((e) => e.watched);
             const seasonNotAiredYet = season.episodes.length > 0 && season.episodes.every((e) => !hasAired(e));
             return (
               <div key={season.season} className="border border-base-700 rounded-lg overflow-hidden">

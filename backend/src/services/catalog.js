@@ -8,6 +8,7 @@ import * as justwatch from './justwatch.js';
 import * as tmdb from './tmdb.js';
 import { normalizeTitle, pickRepairMatch, yearOf } from './movieMatch.js';
 import { log as debugLog } from './debugLog.js';
+import { reopenCompletedShows } from './showStatus.js';
 
 const STALE_MS = 24 * 60 * 60 * 1000; // refresh cached show metadata after 1 day
 // Movie sheets change even less often than show schedules, and Cinemeta is an unofficial add-on
@@ -120,12 +121,12 @@ async function findJustWatchInfo(title, objectType) {
   }
 }
 
-export async function cacheShow(sourceId) {
+export async function cacheShow(sourceId, { healMissing = true } = {}) {
   let show = db.prepare(`SELECT * FROM shows WHERE source = 'tvmaze' AND source_id = ?`).get(String(sourceId));
   // Same self-healing logic as movies (see cacheMovie below): treat a show missing its poster,
   // backdrop or JustWatch info as stale regardless of age, so shows cached before those fields
   // existed pick them up the next time this runs, instead of staying incomplete for up to a day.
-  const isIncomplete = show && (!show.poster || !show.backdrop || !show.jw_url);
+  const isIncomplete = healMissing && show && (!show.poster || !show.backdrop || !show.jw_url);
   const isStale = !show || isIncomplete || Date.now() - new Date(show.updated_at + 'Z').getTime() > STALE_MS;
 
   if (isStale) {
@@ -161,6 +162,7 @@ export async function cacheShow(sourceId) {
       insertEp.run({ show_id: show.id, ...ep });
     }
     db.prepare('UPDATE shows SET nb_episodes = ? WHERE id = ?').run(details.episodes.length, show.id);
+    reopenCompletedShows();
     show = db.prepare(`SELECT * FROM shows WHERE source = 'tvmaze' AND source_id = ?`).get(String(sourceId));
   }
 

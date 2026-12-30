@@ -108,7 +108,7 @@ export async function sweepDiscordNotifications() {
       JOIN shows s ON s.id = us.show_id
       WHERE u.discord_webhook_url IS NOT NULL
         AND u.discord_webhook_url != ''
-        AND us.status != 'completed'
+        AND (us.status != 'completed' OR COALESCE(s.air_status, '') != 'Ended')
         AND s.next_episode_json IS NOT NULL
     `).all();
 
@@ -119,13 +119,14 @@ export async function sweepDiscordNotifications() {
     // so by the time it's finally refreshed the "next" episode has long since aired and this sweep
     // fires late (or batches several past-due shows at once). Refreshing here, once per distinct
     // show per sweep, keeps the data this check relies on at most a day old regardless of traffic.
+    // Missing posters are left alone: a show without one would be fetched again on every sweep.
     const refreshedShows = new Map();
 
     for (const row of rows) {
       let nextEpisodeJson = row.next_episode_json;
       if (!refreshedShows.has(row.show_id)) {
         try {
-          const refreshed = await cacheShow(row.source_id);
+          const refreshed = await cacheShow(row.source_id, { healMissing: false });
           refreshedShows.set(row.show_id, refreshed?.next_episode_json ?? row.next_episode_json);
         } catch (error) {
           console.error('[discord-notify] refresh failed for show', row.show_id, error);

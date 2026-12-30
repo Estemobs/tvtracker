@@ -4,6 +4,7 @@ import { db } from '../db/index.js';
 import * as tvmaze from './tvmaze.js';
 import { cacheShow, cacheMovie, searchMovies } from './catalog.js';
 import { bulkImportContext } from './httpRetry.js';
+import { recomputeShowStatus } from './showStatus.js';
 
 const EPISODES_FILE = 'tracking-prod-records-v2.csv';
 const MOVIES_FILE = 'tracking-prod-records.csv';
@@ -132,13 +133,7 @@ async function runImport(zip, userId, onProgress) {
       }
       summary.episodes_imported += matched;
 
-      const total = db.prepare('SELECT COUNT(*) c FROM episodes WHERE show_id = ?').get(show.id).c;
-      const watched = db.prepare(`
-        SELECT COUNT(*) c FROM user_episodes ue JOIN episodes e ON e.id = ue.episode_id
-        WHERE ue.user_id = ? AND e.show_id = ? AND ue.watched = 1
-      `).get(userId, show.id).c;
-      db.prepare(`UPDATE user_shows SET status = ? WHERE user_id = ? AND show_id = ?`)
-        .run(total > 0 && watched === total ? 'completed' : 'in_progress', userId, show.id);
+      recomputeShowStatus(userId, show.id);
 
       summary.shows_imported++;
       summary.shows_preview.push({ title: show.title, poster: show.poster });

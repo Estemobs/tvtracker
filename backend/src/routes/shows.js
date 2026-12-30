@@ -5,6 +5,7 @@ import { cacheShow } from '../services/catalog.js';
 import * as tvmaze from '../services/tvmaze.js';
 import { translateToFrench } from '../services/translate.js';
 import { mapWithLimit } from '../services/httpRetry.js';
+import { airedEpisodeIds, recomputeShowStatus, reopenCompletedShows, showProgress } from '../services/showStatus.js';
 
 // TVmaze synopses are always in English; only that direction needs translating for
 // the French-language preference (Wikipedia/iTunes movie summaries are already fetched in French).
@@ -22,14 +23,6 @@ async function localizedSynopsis(userShow, language) {
 
 const router = Router();
 router.use(requireAuth);
-
-function showProgress(userId, showId) {
-  const total = db.prepare('SELECT COUNT(*) c FROM episodes WHERE show_id = ?').get(showId).c;
-  const watched = db.prepare(`SELECT COUNT(*) c FROM user_episodes ue
-    JOIN episodes e ON e.id = ue.episode_id
-    WHERE ue.user_id = ? AND e.show_id = ? AND ue.watched = 1`).get(userId, showId).c;
-  return { watched, total };
-}
 
 // Same reasoning as movies.js's healPostersInBackground: the list must stay instant, but a show
 // missing its poster should still heal on its own rather than waiting for someone to open it —
@@ -50,6 +43,7 @@ async function healPostersInBackground(sourceIds) {
 
 router.get('/', (req, res) => {
   const { filter, type, sort } = req.query;
+  reopenCompletedShows();
   let rows = db.prepare(`
     SELECT us.*, s.* , us.status as user_status, s.id as show_id
     FROM user_shows us JOIN shows s ON s.id = us.show_id
@@ -168,15 +162,6 @@ router.patch('/:showId/rating', (req, res) => {
   res.json({ message: 'Avis enregistré.' });
 });
 
-function recomputeShowStatus(userId, showId) {
-  const { watched, total } = showProgress(userId, showId);
-  if (total > 0 && watched === total) {
-    db.prepare(`UPDATE user_shows SET status = 'completed' WHERE user_id = ? AND show_id = ?`).run(userId, showId);
-  } else {
-    db.prepare(`UPDATE user_shows SET status = 'in_progress' WHERE user_id = ? AND show_id = ?`).run(userId, showId);
-  }
-}
-
 router.put('/:showId/episodes/:episodeId', (req, res) => {
   const { showId, episodeId } = req.params;
   const { watched } = req.body || {};
@@ -195,13 +180,16 @@ router.put('/:showId/episodes/:episodeId', (req, res) => {
 router.put('/:showId/seasons/:season', (req, res) => {
   const { showId, season } = req.params;
   const { watched = true } = req.body || {};
-  const episodes = db.prepare('SELECT id FROM episodes WHERE show_id = ? AND season = ?').all(showId, season);
+  // Only aired episodes can be ticked, but any of them can be unticked.
+  const episodeIds = watched
+    ? airedEpisodeIds(showId, season)
+    : db.prepare('SELECT id FROM episodes WHERE show_id = ? AND season = ?').all(showId, season).map((e) => e.id);
   const now = new Date().toISOString();
   const upsert = db.prepare(`INSERT INTO user_episodes (user_id, episode_id, watched, watched_at)
     VALUES (?, ?, ?, ?)
     ON CONFLICT(user_id, episode_id) DO UPDATE SET watched = excluded.watched, watched_at = excluded.watched_at`);
   const tx = db.transaction(() => {
-    for (const ep of episodes) upsert.run(req.user.id, ep.id, watched ? 1 : 0, watched ? now : null);
+    for (const id of episodeIds) upsert.run(req.user.id, id, watched ? 1 : 0, watched ? now : null);
   });
   tx();
   recomputeShowStatus(req.user.id, showId);
@@ -210,13 +198,12 @@ router.put('/:showId/seasons/:season', (req, res) => {
 
 router.post('/:showId/mark-complete', (req, res) => {
   const { showId } = req.params;
-  const episodes = db.prepare('SELECT id FROM episodes WHERE show_id = ?').all(showId);
   const now = new Date().toISOString();
   const upsert = db.prepare(`INSERT INTO user_episodes (user_id, episode_id, watched, watched_at)
     VALUES (?, ?, 1, ?)
     ON CONFLICT(user_id, episode_id) DO UPDATE SET watched = 1, watched_at = excluded.watched_at`);
   const tx = db.transaction(() => {
-    for (const ep of episodes) upsert.run(req.user.id, ep.id, now);
+    for (const id of airedEpisodeIds(showId)) upsert.run(req.user.id, id, now);
   });
   tx();
   db.prepare(`UPDATE user_shows SET status = 'completed' WHERE user_id = ? AND show_id = ?`).run(req.user.id, showId);
