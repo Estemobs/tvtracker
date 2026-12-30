@@ -2,10 +2,12 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { backupBeforeUpdate } from '../services/backup.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data');
 const DB_PATH = path.join(DATA_DIR, 'tvtracker.db');
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
@@ -24,6 +26,12 @@ function runMigrations() {
   const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
   const applied = new Set(db.prepare('SELECT name FROM _migrations').all().map((r) => r.name));
 
+  // A failed backup stops the start on purpose: a past migration already lost data.
+  if (applied.size && files.some((file) => !applied.has(file))) {
+    const backup = backupBeforeUpdate(db, BACKUP_DIR);
+    if (backup) console.log(`[backup] wrote ${backup}`);
+  }
+
   for (const file of files) {
     if (applied.has(file)) continue;
     const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
@@ -38,4 +46,4 @@ function runMigrations() {
 
 runMigrations();
 
-export { DATA_DIR };
+export { DATA_DIR, BACKUP_DIR };

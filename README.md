@@ -87,6 +87,7 @@ Chaque push sur `main` republie l'image sur GHCR ; sur un serveur lancé avec [`
 | `ADMIN_USERNAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Compte admin initial | ✅ |
 | `PORT` | Port HTTP exposé | non (3000) |
 | `MOVIE_PROVIDER` | Source des films : `cinemeta` (défaut) ou `wikipedia` (retour arrière pendant la migration) | non (cinemeta) |
+| `BACKUP_KEEP` | Nombre de sauvegardes de la base à garder, `0` pour les désactiver | non (7) |
 
 > Derrière un reverse proxy HTTPS, définissez `COOKIE_SECURE=1` pour que le cookie de session soit marqué `Secure`. En HTTP simple sur le LAN, laissez `0` pour ne pas casser le login.
 
@@ -123,6 +124,23 @@ Cinemeta est un service non officiel et ses titres sont en anglais ; quand iTune
 ```
 
 React + Vite + Tailwind côté client, Node.js + Express côté serveur (sert l'API **et** le front sur le même port), SQLite dans un simple fichier. Auth par JWT + bcrypt, verrouillage anti brute-force.
+
+## Sauvegardes de la base
+
+L'application copie sa base chaque jour dans `/data/backups` (`daily-AAAA-MM-JJ.db`) et avant chaque mise à jour qui modifie la base (`before-update-….db`). Elle garde les 7 dernières copies de chaque sorte (`BACKUP_KEEP`). Les avatars ne sont pas inclus. Ces copies sont sur le même disque que la base : copiez-les ailleurs pour vous protéger d'une panne de disque.
+
+Pour restaurer une copie (adapter le nom du volume, visible avec `docker volume ls`, et celui du fichier) :
+
+```bash
+docker compose -f docker-compose.prod.yml stop watchtower tvtracker
+docker run --rm -v tvtracker_tvtracker_data:/data alpine ls -l /data/backups
+docker run --rm -v tvtracker_tvtracker_data:/data alpine sh -c '
+  cd /data && mkdir -p before-restore && mv tvtracker.db* before-restore/ &&
+  cp -p backups/daily-2026-01-31.db tvtracker.db'
+docker compose -f docker-compose.prod.yml up -d
+```
+
+L'ancienne base reste dans `/data/before-restore` : supprimez-la une fois la restauration vérifiée.
 
 ## Récupération des films après la migration 010
 
