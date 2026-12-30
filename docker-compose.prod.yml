@@ -24,6 +24,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       MOVIE_PROVIDER: ${MOVIE_PROVIDER:-cinemeta}
       TMDB_API_KEY: ${TMDB_API_KEY}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
     volumes:
       - tvtracker_data:/data
     labels:

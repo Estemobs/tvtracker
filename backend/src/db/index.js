@@ -2,10 +2,12 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withBackup } from '../services/backup.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data');
 const DB_PATH = path.join(DATA_DIR, 'tvtracker.db');
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
@@ -24,18 +26,24 @@ function runMigrations() {
   const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
   const applied = new Set(db.prepare('SELECT name FROM _migrations').all().map((r) => r.name));
 
-  for (const file of files) {
-    if (applied.has(file)) continue;
-    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
-    const apply = db.transaction(() => {
-      db.exec(sql);
-      db.prepare('INSERT INTO _migrations (name) VALUES (?)').run(file);
-    });
-    apply();
-    console.log(`[migrations] applied ${file}`);
-  }
+  const pending = files.filter((file) => !applied.has(file));
+  const migrate = () => {
+    for (const file of pending) {
+      const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+      const apply = db.transaction(() => {
+        db.exec(sql);
+        db.prepare('INSERT INTO _migrations (name) VALUES (?)').run(file);
+      });
+      apply();
+      console.log(`[migrations] applied ${file}`);
+    }
+  };
+
+  // A failed backup stops the start on purpose: a past migration already lost data.
+  if (pending.length && applied.size) withBackup(db, BACKUP_DIR, migrate);
+  else migrate();
 }
 
 runMigrations();
 
-export { DATA_DIR };
+export { DATA_DIR, BACKUP_DIR };

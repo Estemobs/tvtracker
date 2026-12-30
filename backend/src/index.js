@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DATA_DIR } from './db/index.js';
+import { BACKUP_DIR, DATA_DIR, db } from './db/index.js';
 import { HEADERS_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from './utils/timeouts.js';
 import { isSafeUploadPath } from './utils/uploads.js';
 import { trustedProxyCount } from './utils/trustProxy.js';
@@ -15,6 +15,7 @@ import showsRoutes from './routes/shows.js';
 import moviesRoutes from './routes/movies.js';
 import profileRoutes from './routes/profile.js';
 import { startDiscordNotificationLoop } from './services/discordNotifications.js';
+import { startBackupLoop } from './services/backup.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
@@ -69,6 +70,7 @@ app.use((err, req, res, next) => {
 
 const server = app.listen(PORT, () => {
   console.log(`[tvtracker] backend listening on port ${PORT}`);
+  startBackupLoop(db, BACKUP_DIR);
   startDiscordNotificationLoop();
   startTrendingWarmup();
 });
