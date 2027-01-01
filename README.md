@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/detail.jpg" width="100%" alt="Detail page of a series, with cast and poster" />
+  <img src="docs/screenshots/detail.jpg" width="100%" alt="Detail page of a series, with its poster and the list of episodes" />
 </p>
 
 ## Why
