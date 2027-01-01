@@ -1,0 +1,51 @@
+name: Release
+
+# Publishes a GitHub release for every vX.Y.Z tag that has a section in
+# CHANGELOG.md and no release yet. Running it again changes nothing.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: [CHANGELOG.md, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    # The repository also lives on Gitea, which has its own releases.
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: main
+      - name: Publish the missing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ github.event.repository.name }}
+        run: |
+          latest=$(git tag -l 'v*' --sort=-v:refname | grep -v -- - | head -n 1)
+          for tag in $(git tag -l 'v*' --sort=v:refname); do
+            version=${tag#v}
+            awk -v v="$version" '/^## /{f=($2==v);next} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+              echo "$tag: no section in CHANGELOG.md, skipped"
+              continue
+            fi
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "$tag: already released"
+              continue
+            fi
+            zip="$RUNNER_TEMP/$NAME-$version.zip"
+            git archive --format=zip --prefix="$NAME-$version/" -o "$zip" "$tag"
+            flags=(--latest=false)
+            [ "$tag" = "$latest" ] && flags=(--latest)
+            case "$version" in *-*) flags=(--prerelease) ;; esac
+            gh release create "$tag" --verify-tag --title "$NAME $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}" "$zip"
+          done
