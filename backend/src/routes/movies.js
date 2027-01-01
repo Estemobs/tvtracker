@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
 import { requireAuth } from '../middleware/auth.js';
-import { cacheMovie, movieRowToDetails, repairMovie } from '../services/catalog.js';
+import { cacheMovie, identifyLegacyMovies, movieRowToDetails, repairMovie, resolveOwnedMovie } from '../services/catalog.js';
 import { mapWithLimit } from '../services/httpRetry.js';
+import { needsRepair } from '../services/movieMatch.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -13,8 +14,7 @@ router.use(requireAuth);
 // matters even though this list doesn't show it: it's what the profile's total-watch-time stat
 // sums, and a NULL duration — more common on legacy sources — silently zeroes that stat). Kick
 // off a background re-fetch for any such row; it'll show up correctly on
-// the next load instead. The in-flight set just avoids piling up duplicate fetches if the list is
-// reloaded again before the first one finishes.
+// the next load instead.
 //
 // Two things this deliberately avoids, both of which turned "open the movie list" into "every
 // other catalogue-backed feature on the site stalls for the next 20-30s": posterOnly skips the
@@ -22,16 +22,15 @@ router.use(requireAuth);
 // Wikidata round trip); mapWithLimit spreads the re-fetches out instead of firing all of a list's
 // incomplete movies at external services simultaneously, which was enough of a burst to trip
 // their rate limiter and jam the shared per-host cooldown for every other request in flight.
-const healingMovies = new Set();
+//
+// Some rows cannot be healed (no better poster exists), so each one is tried once a day at most.
+const HEAL_RETRY_MS = 24 * 60 * 60 * 1000;
+const lastHealAttempt = new Map();
 async function healPostersInBackground(rows) {
-  const toHeal = rows.filter((r) => (!r.poster || !r.duration || !r.release_date) && !healingMovies.has(`${r.source}:${r.source_id}`));
-  if (!toHeal.length) return;
-  for (const r of toHeal) healingMovies.add(`${r.source}:${r.source_id}`);
-  try {
-    await mapWithLimit(toHeal, 2, (r) => repairMovie(r).catch(() => {}));
-  } finally {
-    for (const r of toHeal) healingMovies.delete(`${r.source}:${r.source_id}`);
-  }
+  const now = Date.now();
+  const toHeal = rows.filter((r) => needsRepair(r) && now - (lastHealAttempt.get(r.movie_id) ?? -Infinity) > HEAL_RETRY_MS);
+  for (const r of toHeal) lastHealAttempt.set(r.movie_id, now);
+  await mapWithLimit(toHeal, 2, (r) => repairMovie(r).catch(() => {}));
 }
 
 router.get('/', (req, res) => {
@@ -72,14 +71,11 @@ router.get('/', (req, res) => {
 const repairJobs = new Map(); // userId -> { total, done, repaired, running }
 const REPAIR_CONCURRENCY = 2;
 
-function missingMovieInfo(row) {
-  return !row.poster || !row.duration || !row.release_date;
-}
-
 async function runRepairJob(userId, rows) {
   const job = { total: rows.length, done: 0, repaired: 0, running: true };
   repairJobs.set(userId, job);
   try {
+    await identifyLegacyMovies().catch(() => 0);
     await mapWithLimit(rows, REPAIR_CONCURRENCY, async (row) => {
       try {
         if (await repairMovie(row)) job.repaired += 1;
@@ -101,7 +97,7 @@ router.post('/repair-images', (req, res) => {
 
   const rows = db.prepare(`SELECT m.id, m.source, m.source_id, m.poster, m.duration, m.release_date
     FROM user_movies um JOIN movies m ON m.id = um.movie_id WHERE um.user_id = ?`).all(req.user.id);
-  const missing = rows.filter(missingMovieInfo);
+  const missing = rows.filter(needsRepair);
   if (!missing.length) {
     return res.json({ total: 0, done: 0, repaired: 0, running: false });
   }
@@ -120,7 +116,7 @@ router.post('/', async (req, res, next) => {
   try {
     const { source, source_id } = req.body || {};
     if (!source || !source_id) return res.status(400).json({ error: 'source and source_id are required.' });
-    const movie = await cacheMovie(source, source_id);
+    const movie = resolveOwnedMovie(req.user.id, await cacheMovie(source, source_id));
     db.prepare(`INSERT INTO user_movies (user_id, movie_id, source, source_id) VALUES (?, ?, ?, ?)
       ON CONFLICT(user_id, movie_id) DO UPDATE SET
         source = excluded.source,

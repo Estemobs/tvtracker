@@ -2,7 +2,7 @@ import AdmZip from 'adm-zip';
 import { parse } from 'csv-parse/sync';
 import { db } from '../db/index.js';
 import * as tvmaze from './tvmaze.js';
-import { cacheShow, cacheMovie, searchMovies } from './catalog.js';
+import { cacheShow, cacheMovie, resolveOwnedMovie, searchMovies } from './catalog.js';
 import { bulkImportContext } from './httpRetry.js';
 import { recomputeShowStatus } from './showStatus.js';
 
@@ -152,7 +152,7 @@ async function runImport(zip, userId, onProgress) {
         tick('movies');
         return;
       }
-      const movie = await cacheMovie(match.source, match.source_id, { posterOnly: true });
+      const movie = resolveOwnedMovie(userId, await cacheMovie(match.source, match.source_id, { posterOnly: true }));
       db.prepare(`
         INSERT INTO user_movies (user_id, movie_id, source, source_id, status, watched_at)
         VALUES (?, ?, ?, ?, 'watched', ?)
@@ -179,7 +179,7 @@ async function runImport(zip, userId, onProgress) {
         tick('movies');
         return;
       }
-      const movie = await cacheMovie(match.source, match.source_id, { posterOnly: true });
+      const movie = resolveOwnedMovie(userId, await cacheMovie(match.source, match.source_id, { posterOnly: true }));
       db.prepare(`INSERT INTO user_movies (user_id, movie_id, source, source_id) VALUES (?, ?, ?, ?)
         ON CONFLICT(user_id, movie_id) DO UPDATE SET
           source = excluded.source,

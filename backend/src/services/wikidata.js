@@ -54,6 +54,31 @@ export async function findByImdbId(imdbId) {
   return item ? item.split('/').pop() : null;
 }
 
+// The other way round, for rows keyed by a French Wikipedia article: an exact sitelink lookup, up
+// to 50 titles per request. Returns a Map of article title -> IMDb id.
+export async function findImdbIdsByFrenchTitles(titles) {
+  const found = new Map();
+  for (let i = 0; i < titles.length; i += 50) {
+    const url = new URL(API_ENDPOINT);
+    url.searchParams.set('action', 'wbgetentities');
+    url.searchParams.set('sites', 'frwiki');
+    url.searchParams.set('titles', titles.slice(i, i + 50).join('|'));
+    url.searchParams.set('props', 'claims|sitelinks');
+    url.searchParams.set('sitefilter', 'frwiki');
+    url.searchParams.set('format', 'json');
+    const resp = await fetchWithRetry(url, { headers: HEADERS });
+    if (!resp.ok) continue;
+    const data = await resp.json();
+    for (const entity of Object.values(data.entities || {})) {
+      const title = entity.sitelinks?.frwiki?.title;
+      const ids = (entity.claims?.P345 || []).map((claim) => claim.mainsnak?.datavalue?.value);
+      // Several ids means the article covers several films: not an identity.
+      if (title && ids.length === 1 && /^tt\d+$/.test(ids[0] || '')) found.set(title, ids[0]);
+    }
+  }
+  return found;
+}
+
 export async function getCastAndRating(wikibaseItem) {
   if (!wikibaseItem) return { cast: [], rating: null };
 

@@ -6,7 +6,7 @@ import * as wikipedia from './wikipedia.js';
 import * as wikidata from './wikidata.js';
 import * as justwatch from './justwatch.js';
 import * as tmdb from './tmdb.js';
-import { normalizeTitle, pickRepairMatch, yearOf } from './movieMatch.js';
+import { isStopgapPoster, normalizeTitle, pickRepairMatch, yearOf } from './movieMatch.js';
 import { log as debugLog } from './debugLog.js';
 import { reopenCompletedShows } from './showStatus.js';
 
@@ -314,6 +314,13 @@ export async function cacheMovie(source, sourceId, { posterOnly = false } = {}) 
     // give), so it wins whenever it's there.
     if (jw?.releaseDate) details.release_date = jw.releaseDate;
 
+    // Refreshing a Wikipedia row must not put its logo back over a repaired poster.
+    for (const field of ['poster', 'backdrop']) {
+      if (movie?.[field] && !isStopgapPoster(movie[field]) && isStopgapPoster(details[field])) {
+        details[field] = movie[field];
+      }
+    }
+
     const upsert = db.prepare(`
       INSERT INTO movies (source, source_id, imdb_id, title, poster, backdrop, synopsis, duration, note, genres, release_date, platform, cast_json, next_installment_json, jw_platforms, jw_score, jw_url, updated_at)
       VALUES (@source, @source_id, @imdb_id, @title, @poster, @backdrop, @synopsis, @duration, @note, @genres, @release_date, @platform, @cast_json, @next_installment_json, @jw_platforms, @jw_score, @jw_url, datetime('now'))
@@ -352,6 +359,39 @@ export async function cacheMovie(source, sourceId, { posterOnly = false } = {}) 
   }
 
   return movie;
+}
+
+// Rows from the Wikipedia era have no IMDb id, so the same film added again through Cinemeta looked
+// like a different one. Wikidata links each article to its IMDb id, with no title guessing.
+export async function identifyLegacyMovies() {
+  const rows = db.prepare(`SELECT id, source_id FROM movies WHERE source = 'wikipedia' AND imdb_id IS NULL`).all();
+  if (!rows.length) return 0;
+  const titleOf = (row) => row.source_id.replace(/_/g, ' ');
+  const ids = await wikidata.findImdbIdsByFrenchTitles(rows.map(titleOf));
+  const update = db.prepare('UPDATE movies SET imdb_id = ? WHERE id = ?');
+  const identified = rows.filter((row) => ids.has(titleOf(row)));
+  db.transaction(() => {
+    for (const row of identified) update.run(ids.get(titleOf(row)), row.id);
+  })();
+  return identified.length;
+}
+
+// The row under which the user already has this film, whichever provider it came from, or the
+// given row when they don't have it. Every path that adds a film goes through this.
+export function resolveOwnedMovie(userId, movie) {
+  if (!movie.imdb_id) return movie;
+  return db.prepare(`SELECT m.* FROM user_movies um JOIN movies m ON m.id = um.movie_id
+    WHERE um.user_id = ? AND m.imdb_id = ? ORDER BY m.id = ? DESC, m.id LIMIT 1`)
+    .get(userId, movie.imdb_id, movie.id) || movie;
+}
+
+async function isImageReachable(url) {
+  try {
+    const resp = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(5000) });
+    return resp.ok && (resp.headers.get('content-type') || '').startsWith('image/');
+  } catch {
+    return false;
+  }
 }
 
 // Cinemeta is the best source for a missing/expired poster, but an old row's title may be
@@ -428,9 +468,14 @@ export async function repairMovie(row) {
 
   let { poster, backdrop, imdb_id: imdbId, duration, release_date: releaseDate } = current;
 
-  if (!poster || !backdrop || !duration || !releaseDate) {
+  if (!poster || isStopgapPoster(poster) || !backdrop || !duration || !releaseDate) {
     const cine = await findCinemetaPoster(current).catch(() => null);
     if (cine) {
+      if (isStopgapPoster(poster) && await isImageReachable(cine.poster)) {
+        // Wikipedia rows reuse the poster as the backdrop, so both are replaced together.
+        if (isStopgapPoster(backdrop)) backdrop = cine.backdrop || cine.poster;
+        poster = cine.poster;
+      }
       poster = poster || cine.poster;
       backdrop = backdrop || cine.backdrop || cine.poster;
       imdbId = imdbId || cine.imdb_id;

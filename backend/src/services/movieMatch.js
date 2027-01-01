@@ -37,3 +37,13 @@ export function pickRepairMatch(candidates, title, year) {
   // signal left, so trust its first result only when the year corroborates it.
   return candidates[0]?.year === wantedYear ? candidates[0] : null;
 }
+
+// Wikipedia's lead image is often a title logo or an unrelated photo, and Wikimedia thumbnails
+// disappear when a file is renamed. Such a poster is only a stopgap until a real one is found.
+export function isStopgapPoster(url) {
+  return /^https?:\/\/[^/]*\.wikimedia\.org\//.test(url || '');
+}
+
+export function needsRepair(movie) {
+  return !movie.poster || !movie.duration || !movie.release_date || isStopgapPoster(movie.poster);
+}

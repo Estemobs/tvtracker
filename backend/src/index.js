@@ -16,6 +16,7 @@ import moviesRoutes from './routes/movies.js';
 import profileRoutes from './routes/profile.js';
 import { startDiscordNotificationLoop } from './services/discordNotifications.js';
 import { startBackupLoop } from './services/backup.js';
+import { identifyLegacyMovies } from './services/catalog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
@@ -73,6 +74,9 @@ const server = app.listen(PORT, () => {
   startBackupLoop(db, BACKUP_DIR);
   startDiscordNotificationLoop();
   startTrendingWarmup();
+  identifyLegacyMovies()
+    .then((count) => count && console.log(`[movies] ${count} legacy movie(s) linked to their IMDb id`))
+    .catch((error) => console.error('[movies] could not link legacy movies:', error.message));
 });
 
 // The TV Time import returns 202 immediately and runs in the background, so the HTTP request

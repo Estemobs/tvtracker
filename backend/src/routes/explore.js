@@ -4,7 +4,7 @@ import * as tvmaze from '../services/tvmaze.js';
 import * as wikidata from '../services/wikidata.js';
 import * as justwatch from '../services/justwatch.js';
 import * as allocine from '../services/allocine.js';
-import { cacheMovie, findMovieBestMatch, movieRowToDetails, searchMovies } from '../services/catalog.js';
+import { cacheMovie, findMovieBestMatch, movieRowToDetails, resolveOwnedMovie, searchMovies } from '../services/catalog.js';
 import { requireAuth } from '../middleware/auth.js';
 import { log as debugLog } from '../services/debugLog.js';
 import { bulkImportContext } from '../services/httpRetry.js';
@@ -36,8 +36,12 @@ function annotateAdded(req, results) {
       .all(req.user.id).map((r) => [`${r.source}:${r.source_id}`, { id: r.id, status: r.status }])
   );
   const movieMap = new Map(
-    db.prepare(`SELECT m.source, m.source_id, m.id, um.status FROM movies m JOIN user_movies um ON um.movie_id = m.id WHERE um.user_id = ?`)
-      .all(req.user.id).map((r) => [`${r.source}:${r.source_id}`, { id: r.id, status: r.status }])
+    db.prepare(`SELECT m.source, m.source_id, m.imdb_id, m.id, um.status FROM movies m JOIN user_movies um ON um.movie_id = m.id WHERE um.user_id = ?`)
+      .all(req.user.id).flatMap((r) => {
+        const entry = { id: r.id, status: r.status };
+        // A film added through Wikipedia must also be recognised in Cinemeta results.
+        return [[`${r.source}:${r.source_id}`, entry], ...(r.imdb_id ? [[`cinemeta:${r.imdb_id}`, entry]] : [])];
+      })
   );
   return results.map((r) => {
     const match = (r.media_type === 'movie' ? movieMap : showMap).get(`${r.source}:${r.source_id}`);
@@ -250,15 +254,16 @@ router.get('/movie/:source/:sourceId', async (req, res, next) => {
     // cacheMovie is the same path POST /movies uses, so opening a detail sheet now populates the
     // SQLite cache (several days for Cinemeta) instead of re-fetching every provider on each view.
     const movie = await cacheMovie(source, sourceId);
+    const owned = resolveOwnedMovie(req.user.id, movie);
 
     const addedByCount = db.prepare('SELECT COUNT(*) c FROM user_movies WHERE movie_id = ?').get(movie.id).c;
-    const already = db.prepare(`SELECT 1 FROM user_movies WHERE user_id = ? AND movie_id = ?`).get(req.user.id, movie.id);
+    const already = db.prepare(`SELECT 1 FROM user_movies WHERE user_id = ? AND movie_id = ?`).get(req.user.id, owned.id);
 
     res.json({
       ...movieRowToDetails(movie),
       added_by_count: addedByCount,
       already_added: !!already,
-      movie_id: already ? movie.id : null,
+      movie_id: already ? owned.id : null,
     });
   } catch (e) { next(e); }
 });
