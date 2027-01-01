@@ -6,7 +6,7 @@ import * as wikipedia from './wikipedia.js';
 import * as wikidata from './wikidata.js';
 import * as justwatch from './justwatch.js';
 import * as tmdb from './tmdb.js';
-import { isStopgapPoster, normalizeTitle, pickRepairMatch, yearOf } from './movieMatch.js';
+import { isStopgapPoster, keepPreciseDate, normalizeTitle, pickRepairMatch, yearOf } from './movieMatch.js';
 import { log as debugLog } from './debugLog.js';
 import { reopenCompletedShows } from './showStatus.js';
 
@@ -113,9 +113,9 @@ export async function findMovieBestMatch(query) {
 // has both (real per-platform availability, an IMDb/TMDB-backed score) plus its own page as a
 // "more info" link. Non-fatal: an unofficial API glitching shouldn't break the catalogue data
 // that's actually load-bearing for the rest of the page.
-async function findJustWatchInfo(title, objectType) {
+async function findJustWatchInfo(title, objectType, hints) {
   try {
-    return await justwatch.findByTitle(title, objectType);
+    return await justwatch.findByTitle(title, objectType, hints);
   } catch {
     return null;
   }
@@ -303,16 +303,17 @@ export async function cacheMovie(source, sourceId, { posterOnly = false } = {}) 
     // flag skips (each its own rate-limit-prone round trip — see movies.js's poster-healing loop
     // comment), JustWatch has been reliable and cheap (one call) throughout, and it's also a
     // useful source of duration/platform info when the primary source lacks one.
-    let jw = await findJustWatchInfo(details.title, 'MOVIE');
+    const hints = { imdbId: details.imdb_id || movie?.imdb_id, year: yearOf(details.release_date) };
+    let jw = await findJustWatchInfo(details.title, 'MOVIE', hints);
     // A localized title can miss JustWatch's own title; retry with the source title before
     // giving up on platform/score information.
     if (!jw && originalTitle && originalTitle !== details.title) {
-      jw = await findJustWatchInfo(originalTitle, 'MOVIE');
+      jw = await findJustWatchInfo(originalTitle, 'MOVIE', hints);
     }
     if (!details.duration && jw?.runtime) details.duration = jw.runtime;
     // JustWatch's release date is precise (unlike the year-only fallback some legacy sources
     // give), so it wins whenever it's there.
-    if (jw?.releaseDate) details.release_date = jw.releaseDate;
+    details.release_date = jw?.releaseDate || keepPreciseDate(movie?.release_date, details.release_date);
 
     // Refreshing a Wikipedia row must not put its logo back over a repaired poster.
     for (const field of ['poster', 'backdrop']) {

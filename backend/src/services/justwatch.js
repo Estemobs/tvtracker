@@ -1,4 +1,5 @@
 import { fetchWithRetry } from './httpRetry.js';
+import { pickJustWatchMatch } from './movieMatch.js';
 
 // JustWatch has no official public API — this hits the same undocumented GraphQL endpoint their
 // own website uses (no key required). It's the only keyless source that actually reflects real
@@ -82,13 +83,18 @@ async function fetchTitles(root, { objectType, genres, excludeGenres, production
 // and a rating (IMDb's, falling back to TMDB's — JustWatch aggregates several, these two are the
 // ones actually populated in practice), plus its own page as a single "more info" link. Called once
 // per show/movie at cache time (see catalog.js), not per page view.
-export async function findByTitle(title, objectType) {
+// The top result can be another film of the same series, so pass `imdbId` and `year` when known.
+export async function findByTitle(title, objectType, { imdbId = null, year = null } = {}) {
   const query = `
     query FindTitle($country: Country!, $language: Language!, $filter: TitleFilter) {
-      popularTitles(country: $country, first: 1, filter: $filter) {
+      popularTitles(country: $country, first: 8, filter: $filter) {
         edges {
           node {
             content(country: $country, language: $language) {
+              title
+              originalTitle
+              originalReleaseYear
+              externalIds { imdbId }
               fullPath
               runtime
               originalReleaseDate
@@ -109,7 +115,7 @@ export async function findByTitle(title, objectType) {
   const { data, errors } = await resp.json();
   if (errors?.length) throw new Error(errors[0].message);
 
-  const node = data.popularTitles.edges[0]?.node;
+  const node = pickJustWatchMatch(data.popularTitles.edges.map((edge) => edge.node), { title, imdbId, year });
   if (!node) return null;
   const score = node.content.scoring?.imdbScore ?? node.content.scoring?.tmdbScore ?? null;
   return {

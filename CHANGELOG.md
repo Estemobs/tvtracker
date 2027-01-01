@@ -2,6 +2,10 @@
 
 One section per version, newest first. Each version has a matching `vX.Y.Z` tag.
 
+## 1.1.1 - 2027-01-01
+### Fixed
+- A movie no longer gets the release date, rating or JustWatch link of another film of the same series (#65). `npm run repair:dates` corrects the movies already saved.
+
 ## 1.1.0 - 2027-01-01
 ### Added
 - The app and its documentation are in English (#60).

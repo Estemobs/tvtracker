@@ -38,6 +38,35 @@ export function pickRepairMatch(candidates, title, year) {
   return candidates[0]?.year === wantedYear ? candidates[0] : null;
 }
 
+// Picks the JustWatch search result that is really this film. The IMDb id settles it; without one
+// on either side, the year must agree. One year apart (festival releases) also needs the same title:
+// another film of the series may have come out the year before.
+// Without any hint (shows), JustWatch's own ranking is the only signal.
+export function pickJustWatchMatch(nodes, { title, imdbId = null, year = null } = {}) {
+  if (!Array.isArray(nodes) || !nodes.length) return null;
+  const idOf = (node) => node.content.externalIds?.imdbId || null;
+  if (!imdbId && !year) return nodes[0];
+
+  const sameId = imdbId && nodes.find((node) => idOf(node) === imdbId);
+  if (sameId) return sameId;
+  if (!year) return null;
+
+  const gap = (node) => Math.abs((node.content.originalReleaseYear || Infinity) - Number(year));
+  const target = normalizeTitle(title);
+  const sameTitle = (node) => [node.content.title, node.content.originalTitle]
+    .some((candidate) => normalizeTitle(candidate) === target);
+  const close = nodes
+    .filter((node) => !(imdbId && idOf(node)))
+    .filter((node) => (gap(node) === 0 && !imdbId) || (gap(node) <= 1 && sameTitle(node)))
+    .sort((a, b) => sameTitle(b) - sameTitle(a) || gap(a) - gap(b));
+  return close[0] || null;
+}
+
+// A source that only knows the year must not replace a full date of that same year.
+export function keepPreciseDate(saved, fresh) {
+  return fresh && saved?.startsWith(fresh) ? saved : fresh;
+}
+
 // Wikipedia's lead image is often a title logo or an unrelated photo, and Wikimedia thumbnails
 // disappear when a file is renamed. Such a poster is only a stopgap until a real one is found.
 export function isStopgapPoster(url) {

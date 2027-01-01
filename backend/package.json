@@ -1,6 +1,6 @@
 {
   "name": "tvtracker-backend",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "license": "AGPL-3.0",
   "type": "module",
@@ -11,6 +11,7 @@
     "test": "npx vitest run",
     "test:watch": "npx vitest",
     "backfill:imdb": "node src/scripts/backfill-imdb-ids.js",
+    "repair:dates": "node src/scripts/repair-release-dates.js",
     "recover:user-movies": "node src/scripts/recover-user-movies.js"
   },
   "dependencies": {

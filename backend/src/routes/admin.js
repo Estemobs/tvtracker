@@ -103,9 +103,9 @@ async function findBestBackdrop(title, releaseDate, imdbId = null, fallbackPoste
   return fallbackPoster;
 }
 
-async function findDurationAndRelease(title, releaseDate) {
+async function findDurationAndRelease(title, releaseDate, imdbId) {
   // JustWatch has accurate runtimes and dates
-  const jw = await justwatch.findByTitle(title, 'MOVIE').catch(() => null);
+  const jw = await justwatch.findByTitle(title, 'MOVIE', { imdbId, year: releaseDate?.slice(0, 4) }).catch(() => null);
   if (jw) {
     return {
       duration: jw.runtime ?? null,
@@ -147,7 +147,7 @@ async function repairSingleMovie(movie) {
 
   // 2. Missing runtime / release date
   if (!movie.duration || !movie.release_date) {
-    const details = await findDurationAndRelease(title, release_date);
+    const details = await findDurationAndRelease(title, release_date, imdb_id);
     if (details.duration && !movie.duration) {
       updates.duration = details.duration;
       updated = true;

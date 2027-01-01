@@ -206,6 +206,12 @@ cd backend && npm run backfill:imdb          # --dry-run to preview
 
 Ambiguous matches are listed at the end for you to decide by hand.
 
+Versions before 1.1.1 could save the release date of another film of the same series. To correct them:
+
+```bash
+cd backend && npm run repair:dates -- --dry-run   # without --dry-run to save
+```
+
 ```
 backend/src/
   db/          SQLite connection + migrations (run at startup)
