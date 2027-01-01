@@ -46,7 +46,7 @@ function mapChartEntry(entry) {
 export async function topMovies() {
   const resp = await fetchWithRetry(CHART_URL);
   if (!resp.ok) {
-    const err = new Error(`Erreur iTunes (${resp.status})`);
+    const err = new Error(`iTunes error (${resp.status})`);
     err.status = 502;
     throw err;
   }
@@ -74,7 +74,7 @@ export async function searchMovies(query, { limit = 20 } = {}) {
 
   const resp = await fetchWithRetry(url);
   if (!resp.ok) {
-    const err = new Error(`Erreur iTunes (${resp.status})`);
+    const err = new Error(`iTunes error (${resp.status})`);
     err.status = 502;
     throw err;
   }
@@ -114,14 +114,14 @@ export async function getMovieDetails(sourceId) {
   url.searchParams.set('country', 'FR');
   const resp = await fetchWithRetry(url);
   if (!resp.ok) {
-    const err = new Error(`Erreur iTunes (${resp.status})`);
+    const err = new Error(`iTunes error (${resp.status})`);
     err.status = 502;
     throw err;
   }
   const data = await resp.json();
   const movie = data.results?.[0];
   if (!movie) {
-    const err = new Error('Film introuvable.');
+    const err = new Error('Movie not found.');
     err.status = 404;
     throw err;
   }

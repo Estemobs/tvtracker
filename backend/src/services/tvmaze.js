@@ -17,12 +17,12 @@ function stripHtml(html) {
 async function tvmazeFetch(pathname) {
   const resp = await fetchWithRetry(API_BASE + pathname);
   if (resp.status === 404) {
-    const err = new Error('Contenu introuvable.');
+    const err = new Error('Content not found.');
     err.status = 404;
     throw err;
   }
   if (!resp.ok) {
-    const err = new Error(`Erreur TVmaze (${resp.status})`);
+    const err = new Error(`TVmaze error (${resp.status})`);
     err.status = 502;
     throw err;
   }

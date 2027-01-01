@@ -18,7 +18,7 @@ export default function ActorModal({ personId, onClose }) {
   // Movie credits found via Wikidata (see backend) arrive with no source_id/poster — resolving
   // all of them up front used to be exactly the burst of Wikipedia/Wikidata calls that made this
   // modal hang. Instead they're resolved one at a time, only for the title actually clicked, the
-  // same way the Explorer's Top10/Nouveautés rows do.
+  // same way the Explorer's Top10/New releases rows do.
   const openFilm = async (f) => {
     setFailedTitle(null);
     setPendingTitle(f.title);
@@ -55,7 +55,7 @@ export default function ActorModal({ personId, onClose }) {
                   <h2 className="text-lg font-bold">{actor.name}</h2>
                   {actor.birthday && (
                     <p className="text-xs text-gray-400">
-                      Né(e) le {new Date(actor.birthday).toLocaleDateString('fr-FR')}
+                      Born on {new Date(actor.birthday).toLocaleDateString('en-GB')}
                       {actor.country ? ` · ${actor.country}` : ''}
                     </p>
                   )}
@@ -69,7 +69,7 @@ export default function ActorModal({ personId, onClose }) {
             {actor.filmography?.length > 0 && (
               <div>
                 <h3 className="text-sm font-semibold text-gray-400 mb-2">
-                  Filmographie <span className="text-gray-500 font-normal">({actor.filmography.length})</span>
+                  Filmography <span className="text-gray-500 font-normal">({actor.filmography.length})</span>
                 </h3>
                 <div className="grid grid-cols-3 xs:grid-cols-4 gap-3">
                   {actor.filmography.map((f, i) => {
@@ -91,7 +91,7 @@ export default function ActorModal({ personId, onClose }) {
                         </div>
                         <div className="text-[11px] truncate">{f.title}</div>
                         {failed ? (
-                          <div className="text-[9px] text-red-400">Introuvable</div>
+                          <div className="text-[9px] text-red-400">Not found</div>
                         ) : f.year && (
                           <div className="text-[10px] text-gray-500">{f.year}</div>
                         )}

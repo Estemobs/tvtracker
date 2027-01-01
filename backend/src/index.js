@@ -65,7 +65,7 @@ if (fs.existsSync(FRONTEND_DIST)) {
 
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(err.status || 500).json({ error: err.message || 'Erreur serveur.' });
+  res.status(err.status || 500).json({ error: err.message || 'Server error.' });
 });
 
 const server = app.listen(PORT, () => {

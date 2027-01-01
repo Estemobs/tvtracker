@@ -32,7 +32,7 @@ export default function PosterCard({ to, title, poster, subtitle, progressPercen
             {onToggleWatched && (
               <button
                 onClick={stop(onToggleWatched)}
-                title={watched ? 'Marquer comme non vu' : 'Marquer comme vu'}
+                title={watched ? 'Mark as not watched' : 'Mark as watched'}
                 className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold shrink-0 transition-colors ${
                   watched ? 'bg-green-600 text-white' : 'bg-black/70 text-gray-200 hover:bg-accent-600'
                 }`}
@@ -43,7 +43,7 @@ export default function PosterCard({ to, title, poster, subtitle, progressPercen
             {onRemove && (
               <button
                 onClick={stop(onRemove)}
-                title="Supprimer de ma liste"
+                title="Remove from my list"
                 className="w-7 h-7 rounded-full bg-black/70 text-gray-200 hover:bg-red-600 hover:text-white flex items-center justify-center text-sm shrink-0 transition-colors"
               >
                 ✕

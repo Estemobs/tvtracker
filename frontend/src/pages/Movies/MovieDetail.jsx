@@ -11,7 +11,7 @@ import { LoadingProgress, useElapsedSeconds } from '../../components/LoadingProg
 function formatReleaseDate(releaseDate) {
   if (!releaseDate) return null;
   if (releaseDate.length === 4) return releaseDate;
-  return new Date(releaseDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(releaseDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 export default function MovieDetail() {
@@ -37,7 +37,7 @@ export default function MovieDetail() {
   };
 
   const remove = async () => {
-    if (!confirm('Supprimer ce film de votre liste ?')) return;
+    if (!confirm('Remove this movie from your list?')) return;
     await api.delete(`/movies/${movieId}`);
     navigate('/films');
   };
@@ -90,18 +90,18 @@ export default function MovieDetail() {
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400">
         {movie.added_by_count > 0 && (
-          <span>👥 Ajouté par {movie.added_by_count} utilisateur{movie.added_by_count > 1 ? 's' : ''}</span>
+          <span>👥 Added by {movie.added_by_count} {movie.added_by_count === 1 ? 'user' : 'users'}</span>
         )}
       </div>
 
       {movie.next_installment?.release_date && (
         <p className="text-xs text-accent-500">
-          🎬 Prochain volet « {movie.next_installment.title} » — {new Date(movie.next_installment.release_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+          🎬 Next film: "{movie.next_installment.title}" — {new Date(movie.next_installment.release_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
       )}
 
       <div>
-        <label className="text-sm text-gray-400 block mb-1">Votre note (sur 10)</label>
+        <label className="text-sm text-gray-400 block mb-1">Your rating (out of 10)</label>
         <div className="flex gap-1">
           {Array.from({ length: 10 }).map((_, i) => (
             <button
@@ -122,19 +122,19 @@ export default function MovieDetail() {
           onClick={toggleStatus}
           className="bg-accent-600 hover:bg-accent-500 text-sm rounded-lg px-3 py-2 font-medium"
         >
-          {movie.status === 'watched' ? 'Marquer comme à voir' : 'Marquer comme vu'}
+          {movie.status === 'watched' ? 'Mark as to watch' : 'Mark as watched'}
         </button>
         <button
           onClick={remove}
           className="bg-base-800 hover:bg-red-900/40 text-red-400 text-sm rounded-lg px-3 py-2 font-medium border border-base-700"
         >
-          Supprimer de ma liste
+          Remove from my list
         </button>
       </div>
 
       {movie.cast?.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold text-gray-400 mb-2">Distribution</h3>
+          <h3 className="text-sm font-semibold text-gray-400 mb-2">Cast</h3>
           <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 gap-3">
             {movie.cast.map((c, i) => (
               <button

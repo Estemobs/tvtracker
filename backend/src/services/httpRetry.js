@@ -79,7 +79,7 @@ export async function fetchWithRetry(url, options = {}, retries = 4) {
   const startedAt = Date.now();
   const cooldownWait = hostState.get(hostname)?.until - Date.now();
   await waitForCooldown(hostname);
-  if (cooldownWait > 0) debugLog('http', `${hostname}: attente de ${Math.round(Math.max(cooldownWait, 0))}ms (cooldown après rate-limit) avant ${url}`);
+  if (cooldownWait > 0) debugLog('http', `${hostname}: waiting ${Math.round(Math.max(cooldownWait, 0))}ms (cooldown after a rate limit) before ${url}`);
 
   let lastResp;
   let lastError;
@@ -91,11 +91,11 @@ export async function fetchWithRetry(url, options = {}, retries = 4) {
       clearTimeout(timer);
       if (resp.ok || !RETRYABLE_STATUSES.has(resp.status)) {
         registerSuccess(hostname);
-        debugLog('http', `${options.method || 'GET'} ${url} -> ${resp.status} en ${Date.now() - startedAt}ms (essai ${attempt + 1}/${retries + 1})`);
+        debugLog('http', `${options.method || 'GET'} ${url} -> ${resp.status} in ${Date.now() - startedAt}ms (attempt ${attempt + 1}/${retries + 1})`);
         return resp;
       }
       lastResp = resp;
-      debugLog('http', `${options.method || 'GET'} ${url} -> ${resp.status} (essai ${attempt + 1}/${retries + 1})`);
+      debugLog('http', `${options.method || 'GET'} ${url} -> ${resp.status} (attempt ${attempt + 1}/${retries + 1})`);
       if (attempt < retries) {
         if (resp.status === 429) {
           // This used to wait a fixed, short, independently-guessed delay (capped at
@@ -124,13 +124,13 @@ export async function fetchWithRetry(url, options = {}, retries = 4) {
     } catch (e) {
       clearTimeout(timer);
       lastError = e;
-      debugLog('http', `${options.method || 'GET'} ${url} a échoué : ${e.message} (essai ${attempt + 1}/${retries + 1})`);
+      debugLog('http', `${options.method || 'GET'} ${url} failed: ${e.message} (attempt ${attempt + 1}/${retries + 1})`);
       if (attempt < retries) {
         await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
       }
     }
   }
-  debugLog('http', `${options.method || 'GET'} ${url} abandonné après ${Date.now() - startedAt}ms`);
+  debugLog('http', `${options.method || 'GET'} ${url} given up after ${Date.now() - startedAt}ms`);
   if (lastResp) return lastResp;
   throw lastError;
 }

@@ -28,19 +28,19 @@ function pickSafeMatch(movie, candidates) {
   const exact = candidates.filter((candidate) => normalizeTitle(candidate.title) === target);
 
   if (!exact.length) {
-    return { match: null, reason: 'aucun titre exact', candidates };
+    return { match: null, reason: 'no exact title', candidates };
   }
   if (year) {
     const sameYear = exact.filter((candidate) => candidate.year === year);
     if (sameYear.length === 1) return { match: sameYear[0] };
     return {
       match: null,
-      reason: sameYear.length ? 'plusieurs films correspondent titre + année' : 'année différente',
+      reason: sameYear.length ? 'several movies match title + year' : 'different year',
       candidates: exact,
     };
   }
   if (exact.length === 1) return { match: exact[0] };
-  return { match: null, reason: 'plusieurs films portent ce titre', candidates: exact };
+  return { match: null, reason: 'several movies have this title', candidates: exact };
 }
 
 function mergeIntoExistingMovie(oldMovieId, imdbId) {
@@ -90,7 +90,7 @@ async function main() {
     ORDER BY id
   `).all();
 
-  console.log(`[backfill] ${movies.length} film(s) à examiner.${DRY_RUN ? ' (dry-run)' : ''}`);
+  console.log(`[backfill] ${movies.length} movie(s) to check.${DRY_RUN ? ' (dry-run)' : ''}`);
 
   let updated = 0;
   const ambiguous = [];
@@ -105,7 +105,7 @@ async function main() {
 
     if (movie.imdb_id) {
       const result = applyImdbId(movie, movie.imdb_id);
-      console.log(`[backfill] #${movie.id} « ${movie.title} » -> ${movie.imdb_id} (${result.action})`);
+      console.log(`[backfill] #${movie.id} "${movie.title}" -> ${movie.imdb_id} (${result.action})`);
       updated++;
       continue;
     }
@@ -115,7 +115,7 @@ async function main() {
     try {
       candidates = await cinemeta.searchMovies(movie.title);
     } catch (error) {
-      ambiguous.push({ movie, reason: `recherche Cinemeta impossible : ${error.message}`, candidates: [] });
+      ambiguous.push({ movie, reason: `Cinemeta search failed: ${error.message}`, candidates: [] });
       continue;
     }
 
@@ -126,27 +126,27 @@ async function main() {
     }
 
     const result = applyImdbId(movie, match.source_id);
-    console.log(`[backfill] #${movie.id} « ${movie.title} » (${yearOf(movie) || '?'}) -> ${match.source_id} « ${match.title} » (${result.action})`);
+    console.log(`[backfill] #${movie.id} "${movie.title}" (${yearOf(movie) || '?'}) -> ${match.source_id} "${match.title}" (${result.action})`);
     updated++;
   }
 
-  console.log(`\n[backfill] ${updated} film(s) ${DRY_RUN ? 'seraient mis à jour' : 'mis à jour'}.`);
+  console.log(`\n[backfill] ${updated} movie(s) ${DRY_RUN ? 'would be updated' : 'updated'}.`);
 
   if (ambiguous.length) {
-    console.log(`\n[backfill] ${ambiguous.length} cas ambigu(s) à traiter à la main :`);
+    console.log(`\n[backfill] ${ambiguous.length} ambiguous case(s) to handle by hand:`);
     for (const { movie, reason, candidates } of ambiguous) {
-      console.log(`- #${movie.id} « ${movie.title} » (${yearOf(movie) || 'année inconnue'}) `
+      console.log(`- #${movie.id} "${movie.title}" (${yearOf(movie) || 'unknown year'}) `
         + `[${movie.source}:${movie.source_id}] — ${reason}`);
       for (const candidate of candidates.slice(0, 5)) {
-        console.log(`    • ${candidate.source_id} — « ${candidate.title} » (${candidate.year || '?'})`);
+        console.log(`    • ${candidate.source_id} — "${candidate.title}" (${candidate.year || '?'})`);
       }
     }
-    console.log('\nCorrigez manuellement avec :');
+    console.log('\nFix them by hand with:');
     console.log("  UPDATE movies SET imdb_id = 'tt...', source = 'cinemeta', source_id = 'tt...' WHERE id = <id>;");
   }
 }
 
 main().catch((error) => {
-  console.error('[backfill] échec :', error);
+  console.error('[backfill] failed:', error);
   process.exitCode = 1;
 });

@@ -24,10 +24,10 @@ async function translateChunk(text, langpair) {
   url.searchParams.set('q', text);
   url.searchParams.set('langpair', langpair);
   const resp = await fetchWithRetry(url);
-  if (!resp.ok) throw new Error(`Erreur de traduction (${resp.status})`);
+  if (!resp.ok) throw new Error(`Translation error (${resp.status})`);
   const data = await resp.json();
   if (data.responseStatus !== 200 || !data.responseData?.translatedText) {
-    throw new Error('Traduction indisponible.');
+    throw new Error('Translation unavailable.');
   }
   return data.responseData.translatedText;
 }

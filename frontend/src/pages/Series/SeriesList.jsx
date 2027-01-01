@@ -25,37 +25,37 @@ export default function SeriesList() {
   };
 
   const removeShow = async (show) => {
-    if (!confirm('Supprimer cette série de votre liste ? Votre progression sera perdue.')) return;
+    if (!confirm('Remove this series from your list? Your progress will be lost.')) return;
     setShows((prev) => prev.filter((s) => s.show_id !== show.show_id));
     await api.delete(`/shows/${show.show_id}`);
   };
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-bold">Séries & Animes</h1>
+      <h1 className="text-xl font-bold">Series & Anime</h1>
 
       <div className="flex flex-wrap gap-2">
         <Tabs value={filter} onChange={setFilter} options={[
-          ['in_progress', 'En cours'], ['completed', 'Terminées'],
+          ['in_progress', 'In progress'], ['completed', 'Completed'],
         ]} />
         <Tabs value={type} onChange={setType} options={[
-          ['all', 'Tout'], ['serie', 'Séries'], ['anime', 'Animes'],
+          ['all', 'All'], ['serie', 'Series'], ['anime', 'Anime'],
         ]} />
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value)}
           className="bg-base-800 border border-base-600 rounded-lg text-xs px-2 py-1.5 text-gray-300"
         >
-          <option value="recent">Dernière activité</option>
-          <option value="alpha">Alphabétique</option>
-          <option value="progress">Progression</option>
+          <option value="recent">Last activity</option>
+          <option value="alpha">Alphabetical</option>
+          <option value="progress">Progress</option>
         </select>
       </div>
 
       {shows === null ? (
         <PosterGridSkeleton />
       ) : shows.length === 0 ? (
-        <p className="text-gray-400 text-sm">Aucune série pour le moment. Direction l'onglet Explorer !</p>
+        <p className="text-gray-400 text-sm">No series yet. Head to the Explore tab!</p>
       ) : (
         <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
           {shows.map((s) => (
@@ -65,7 +65,7 @@ export default function SeriesList() {
               title={s.title}
               poster={s.poster}
               progressPercent={s.progress.percent}
-              subtitle={`${s.progress.watched}/${s.progress.total} épisodes`}
+              subtitle={`${s.progress.watched}/${s.progress.total} episodes`}
               badge={s.type === 'anime' ? 'Anime' : undefined}
               watched={s.status === 'completed'}
               onToggleWatched={() => markComplete(s)}

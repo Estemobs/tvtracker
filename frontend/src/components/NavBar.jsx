@@ -4,10 +4,10 @@ import { useAuth } from '../context/AuthContext.jsx';
 import logo from '../assets/logo.svg';
 
 const items = [
-  { to: '/series', label: 'Séries', icon: '📺' },
-  { to: '/films', label: 'Films', icon: '🎬' },
-  { to: '/explorer', label: 'Explorer', icon: '🔍' },
-  { to: '/profil', label: 'Profil', icon: '👤' },
+  { to: '/series', label: 'Series', icon: '📺' },
+  { to: '/films', label: 'Movies', icon: '🎬' },
+  { to: '/explorer', label: 'Explore', icon: '🔍' },
+  { to: '/profil', label: 'Profile', icon: '👤' },
 ];
 
 function NavItem({ to, label, icon, vertical }) {
@@ -42,7 +42,7 @@ function VersionLink({ className }) {
       target="_blank"
       rel="noreferrer"
       className={`${className} hover:text-gray-400 hover:underline`}
-      title="Voir ce commit sur GitHub"
+      title="View this commit on GitHub"
     >
       {version.slice(0, 7)}
     </a>
@@ -65,10 +65,10 @@ export default function NavBar() {
           <VersionLink className="text-[10px] text-gray-600" />
           <button
             onClick={logout}
-            title="Se déconnecter"
+            title="Sign out"
             className="flex items-center gap-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors"
           >
-            <span>🚪</span> Déconnexion
+            <span>🚪</span> Sign out
           </button>
         </div>
       </header>
@@ -95,7 +95,7 @@ export default function NavBar() {
             className="flex-1 flex items-center gap-3 py-2.5 rounded-lg text-sm font-medium text-red-400 hover:text-white hover:bg-red-600 transition-colors"
           >
             <span className="text-lg">🚪</span>
-            Se déconnecter
+            Sign out
           </button>
           <VersionLink className="text-[10px] text-gray-600 shrink-0" />
         </div>

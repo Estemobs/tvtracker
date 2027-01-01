@@ -25,7 +25,7 @@ html, body, #root {
   border-radius: 4px;
 }
 
-/* Horizontal "shelf" rows (Top10, Nouveautés…) — no visible scrollbar, smooth scroll, like a
+/* Horizontal "shelf" rows (Top10, New releases…) — no visible scrollbar, smooth scroll, like a
    streaming platform's row: you scrub the mouse wheel over it instead of hunting for a scrollbar. */
 .scroll-row {
   scrollbar-width: none;

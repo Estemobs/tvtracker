@@ -179,8 +179,8 @@ function chooseBest(records) {
 
 function main() {
   if (!fs.existsSync(DB_PATH)) {
-    console.error(`[recover] base introuvable : ${DB_PATH}`);
-    console.error('[recover] définissez DATA_DIR (ex. /data) ou DB_PATH.');
+    console.error(`[recover] database not found: ${DB_PATH}`);
+    console.error('[recover] set DATA_DIR (e.g. /data) or DB_PATH.');
     process.exitCode = 1;
     return;
   }
@@ -191,16 +191,16 @@ function main() {
   const walBuffer = readIfExists(`${DB_PATH}-wal`);
   if (walBuffer) buffers.push({ source: `${path.basename(DB_PATH)}-wal`, buffer: walBuffer });
 
-  console.log(`[recover] base : ${DB_PATH}`);
-  console.log(`[recover] fichiers lus : ${buffers.map((item) => `${item.source} (${item.buffer.length} octets)`).join(', ')}`);
+  console.log(`[recover] database: ${DB_PATH}`);
+  console.log(`[recover] files read: ${buffers.map((item) => `${item.source} (${item.buffer.length} bytes)`).join(', ')}`);
 
   const raw = [];
   for (const { source, buffer } of buffers) scanBuffer(buffer, source, raw);
 
   if (!raw.length) {
-    console.log('\n[recover] Aucun enregistrement user_movies supprimé trouvé.');
-    console.log('[recover] Les pages libérées ont probablement été réutilisées. Une sauvegarde');
-    console.log('[recover] de la base ou un export TV Time est alors la seule solution.');
+    console.log('\n[recover] No deleted user_movies record found.');
+    console.log('[recover] The freed pages have probably been reused. A backup of');
+    console.log('[recover] the database or a TV Time export is then the only way.');
     return;
   }
 
@@ -259,21 +259,21 @@ function main() {
   }
 
   console.log(`\n[recover] ${raw.length} copie(s) brute(s), ${byKey.size} lien(s) distinct(s).`);
-  console.log(`[recover] ${recovered.length} lien(s) récupérable(s), ${alreadyPresent.length} déjà présent(s), ${unknown.length} ignoré(s) (utilisateur/film inconnu).`);
+  console.log(`[recover] ${recovered.length} recoverable link(s), ${alreadyPresent.length} already present, ${unknown.length} ignored (unknown user/movie).`);
 
   if (recovered.length) {
     const preview = recovered.slice(0, 50);
     for (const row of preview) {
-      console.log(`  user ${row.user_id} -> film ${row.movie_id} : ${row.status}`
-        + `${row.personal_rating !== null ? `, note ${row.personal_rating}` : ''}`
-        + ` (ajouté ${row.added_at}${row.watched_at ? `, vu ${row.watched_at}` : ''})`);
+      console.log(`  user ${row.user_id} -> movie ${row.movie_id}: ${row.status}`
+        + `${row.personal_rating !== null ? `, rating ${row.personal_rating}` : ''}`
+        + ` (added ${row.added_at}${row.watched_at ? `, watched ${row.watched_at}` : ''})`);
     }
     if (recovered.length > preview.length) {
-      console.log(`  ... et ${recovered.length - preview.length} autre(s).`);
+      console.log(`  ... and ${recovered.length - preview.length} more.`);
     }
 
     if (!APPLY) {
-      console.log('\n[recover] Mode lecture seule. Relancez avec --apply pour restaurer ces liens.');
+      console.log('\n[recover] Read-only mode. Run again with --apply to restore these links.');
     } else {
       const insert = db.prepare(`
         INSERT OR IGNORE INTO user_movies
@@ -289,7 +289,7 @@ function main() {
         for (const row of rows) restored += insert.run(row).changes;
       });
       apply(recovered);
-      console.log(`\n[recover] ${restored} lien(s) restauré(s) (${recovered.length} candidat(s)).`);
+      console.log(`\n[recover] ${restored} link(s) restored (${recovered.length} candidate(s)).`);
     }
   }
 

@@ -119,7 +119,7 @@ router.get('/repair-images', (req, res) => {
 router.post('/', async (req, res, next) => {
   try {
     const { source, source_id } = req.body || {};
-    if (!source || !source_id) return res.status(400).json({ error: 'source et source_id requis.' });
+    if (!source || !source_id) return res.status(400).json({ error: 'source and source_id are required.' });
     const movie = await cacheMovie(source, source_id);
     db.prepare(`INSERT INTO user_movies (user_id, movie_id, source, source_id) VALUES (?, ?, ?, ?)
       ON CONFLICT(user_id, movie_id) DO UPDATE SET
@@ -133,7 +133,7 @@ router.get('/:movieId', async (req, res, next) => {
   try {
     let row = db.prepare(`SELECT um.*, m.* FROM user_movies um JOIN movies m ON m.id = um.movie_id
       WHERE um.user_id = ? AND um.movie_id = ?`).get(req.user.id, req.params.movieId);
-    if (!row) return res.status(404).json({ error: 'Film introuvable dans votre liste.' });
+    if (!row) return res.status(404).json({ error: 'Movie not found in your list.' });
 
     // The list view and this detail route only ever SELECT the cached row — nothing else
     // re-triggers cacheMovie once a movie has been added, so a poster/cast left incomplete
@@ -156,27 +156,27 @@ router.get('/:movieId', async (req, res, next) => {
 
 router.patch('/:movieId/status', (req, res) => {
   const { status } = req.body || {};
-  if (!['to_watch', 'watched'].includes(status)) return res.status(400).json({ error: 'Statut invalide.' });
+  if (!['to_watch', 'watched'].includes(status)) return res.status(400).json({ error: 'Invalid status.' });
   const result = db.prepare(`UPDATE user_movies SET status = ?, watched_at = ?
     WHERE user_id = ? AND movie_id = ?`)
     .run(status, status === 'watched' ? new Date().toISOString() : null, req.user.id, req.params.movieId);
-  if (result.changes === 0) return res.status(404).json({ error: 'Film introuvable dans votre liste.' });
-  res.json({ message: 'Statut mis à jour.' });
+  if (result.changes === 0) return res.status(404).json({ error: 'Movie not found in your list.' });
+  res.json({ message: 'Status updated.' });
 });
 
 router.patch('/:movieId/rating', (req, res) => {
   const { personal_rating } = req.body || {};
   const result = db.prepare(`UPDATE user_movies SET personal_rating = ? WHERE user_id = ? AND movie_id = ?`)
     .run(personal_rating ?? null, req.user.id, req.params.movieId);
-  if (result.changes === 0) return res.status(404).json({ error: 'Film introuvable dans votre liste.' });
-  res.json({ message: 'Note enregistrée.' });
+  if (result.changes === 0) return res.status(404).json({ error: 'Movie not found in your list.' });
+  res.json({ message: 'Rating saved.' });
 });
 
 router.delete('/:movieId', (req, res) => {
   const result = db.prepare('DELETE FROM user_movies WHERE user_id = ? AND movie_id = ?')
     .run(req.user.id, req.params.movieId);
-  if (result.changes === 0) return res.status(404).json({ error: 'Film introuvable dans votre liste.' });
-  res.json({ message: 'Film supprimé de votre liste.' });
+  if (result.changes === 0) return res.status(404).json({ error: 'Movie not found in your list.' });
+  res.json({ message: 'Movie removed from your list.' });
 });
 
 export default router;

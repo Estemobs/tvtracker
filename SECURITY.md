@@ -1,11 +1,11 @@
-# Sécurité
+# Security
 
-La confidentialité des données est au cœur de TVTracker : aucune clé d'API, aucune donnée ne quitte votre serveur sauf les requêtes de catalogue (TVmaze, Cinemeta, iTunes, JustWatch).
+Data privacy is at the heart of TVTracker: no API key, and no data leaves your server except catalog requests (TVmaze, Cinemeta, iTunes, JustWatch).
 
-## Signaler une vulnérabilité
+## Reporting a vulnerability
 
-- Ne publiez **pas** la vulnérabilité dans une issue publique.
-- Utilisez la [signalisation privée de vulnérabilité GitHub](https://github.com/Estemobs/tvtracker/security/advisories) (Security tab → Report a vulnerability).
-- Pour les problèmes sensibles, contactez directement le mainteneur via Discord.
+- Do **not** publish the vulnerability in a public issue.
+- Use [GitHub private vulnerability reporting](https://github.com/Estemobs/tvtracker/security/advisories) (Security tab → Report a vulnerability).
+- For sensitive problems, contact the maintainer directly on Discord.
 
-Vous recevrez un accusé de réception sous quelques jours. Merci de ne pas exploiter la faille et de donner un délai raisonnable avant toute divulgation.
+You will get an acknowledgement within a few days. Please do not exploit the flaw, and allow a reasonable delay before any disclosure.

@@ -88,7 +88,7 @@ router.get('/', (req, res) => {
 router.post('/', async (req, res, next) => {
   try {
     const { source_id } = req.body || {};
-    if (!source_id) return res.status(400).json({ error: 'source_id requis.' });
+    if (!source_id) return res.status(400).json({ error: 'source_id is required.' });
     const show = await cacheShow(source_id);
     db.prepare(`INSERT INTO user_shows (user_id, show_id) VALUES (?, ?)
       ON CONFLICT(user_id, show_id) DO NOTHING`).run(req.user.id, show.id);
@@ -101,7 +101,7 @@ router.get('/:showId', async (req, res, next) => {
     const { showId } = req.params;
     let userShow = db.prepare(`SELECT us.*, s.* FROM user_shows us JOIN shows s ON s.id = us.show_id
       WHERE us.user_id = ? AND us.show_id = ?`).get(req.user.id, showId);
-    if (!userShow) return res.status(404).json({ error: 'Série introuvable dans votre liste.' });
+    if (!userShow) return res.status(404).json({ error: 'Series not found in your list.' });
 
     if (!userShow.poster || !userShow.backdrop || !userShow.jw_url) {
       await cacheShow(userShow.source_id).catch(() => {});
@@ -158,15 +158,15 @@ router.patch('/:showId/rating', (req, res) => {
   const { personal_rating, personal_review } = req.body || {};
   const result = db.prepare(`UPDATE user_shows SET personal_rating = ?, personal_review = ?
     WHERE user_id = ? AND show_id = ?`).run(personal_rating ?? null, personal_review ?? null, req.user.id, req.params.showId);
-  if (result.changes === 0) return res.status(404).json({ error: 'Série introuvable dans votre liste.' });
-  res.json({ message: 'Avis enregistré.' });
+  if (result.changes === 0) return res.status(404).json({ error: 'Series not found in your list.' });
+  res.json({ message: 'Review saved.' });
 });
 
 router.put('/:showId/episodes/:episodeId', (req, res) => {
   const { showId, episodeId } = req.params;
   const { watched } = req.body || {};
   const episode = db.prepare('SELECT * FROM episodes WHERE id = ? AND show_id = ?').get(episodeId, showId);
-  if (!episode) return res.status(404).json({ error: 'Épisode introuvable.' });
+  if (!episode) return res.status(404).json({ error: 'Episode not found.' });
 
   db.prepare(`INSERT INTO user_episodes (user_id, episode_id, watched, watched_at)
     VALUES (?, ?, ?, ?)
@@ -207,16 +207,16 @@ router.post('/:showId/mark-complete', (req, res) => {
   });
   tx();
   db.prepare(`UPDATE user_shows SET status = 'completed' WHERE user_id = ? AND show_id = ?`).run(req.user.id, showId);
-  res.json({ message: 'Série marquée comme terminée.' });
+  res.json({ message: 'Series marked as completed.' });
 });
 
 router.delete('/:showId', (req, res) => {
   const result = db.prepare('DELETE FROM user_shows WHERE user_id = ? AND show_id = ?')
     .run(req.user.id, req.params.showId);
-  if (result.changes === 0) return res.status(404).json({ error: 'Série introuvable dans votre liste.' });
+  if (result.changes === 0) return res.status(404).json({ error: 'Series not found in your list.' });
   db.prepare(`DELETE FROM user_episodes WHERE user_id = ? AND episode_id IN
     (SELECT id FROM episodes WHERE show_id = ?)`).run(req.user.id, req.params.showId);
-  res.json({ message: 'Série supprimée de votre liste.' });
+  res.json({ message: 'Series removed from your list.' });
 });
 
 export default router;

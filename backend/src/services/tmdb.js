@@ -57,7 +57,7 @@ async function searchResults(title, year) {
 export async function findPoster(title, { year = null } = {}) {
   if (!title) return null;
   if (!API_KEY) {
-    debugLog('http', 'TMDB : TMDB_API_KEY non configurée, pas de recherche d’affiche TMDB.');
+    debugLog('http', 'TMDB: TMDB_API_KEY is not set, no TMDB poster search.');
     return null;
   }
   try {
@@ -72,17 +72,17 @@ export async function findPoster(title, { year = null } = {}) {
       if (normalizeTitle(m.title) !== target) continue;
       const mYear = (m.release_date || '').slice(0, 4);
       if (!year || mYear === String(year)) {
-        debugLog('http', `TMDB poster trouvé pour '${title}': ${m.poster_path}`);
+        debugLog('http', `TMDB poster found for '${title}': ${m.poster_path}`);
         return `${IMAGE_BASE}${m.poster_path}`;
       }
     }
     if (fallback) {
-      debugLog('http', `TMDB poster (meilleur match) pour '${title}': ${fallback.poster_path}`);
+      debugLog('http', `TMDB poster (best match) for '${title}': ${fallback.poster_path}`);
       return `${IMAGE_BASE}${fallback.poster_path}`;
     }
     return null;
   } catch (e) {
-    debugLog('http', `TMDB search '${title}' a échoué : ${e.message}`);
+    debugLog('http', `TMDB search '${title}' failed: ${e.message}`);
     return null;
   }
 }

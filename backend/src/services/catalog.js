@@ -94,11 +94,11 @@ export async function searchMovies(query) {
   try {
     results = await cinemeta.searchMovies(term);
   } catch (error) {
-    debugLog('movies', `Recherche Cinemeta « ${term} » échouée (${error.message}) — repli iTunes.`);
+    debugLog('movies', `Cinemeta search "${term}" failed (${error.message}), falling back to iTunes.`);
   }
   if (!results.length) {
     results = await itunes.searchMovies(term).catch(() => []);
-    debugLog('movies', `Recherche « ${term} » : ${results.length} résultat(s) de repli iTunes.`);
+    debugLog('movies', `Search "${term}": ${results.length} fallback result(s) from iTunes.`);
   }
   writeSearchCache(provider, term, results);
   return results;
@@ -249,7 +249,7 @@ async function fetchMovieDetails(source, sourceId) {
   if (source === 'cinemeta') return cinemeta.getMovie(sourceId);
   if (source === 'itunes') return itunes.getMovieDetails(sourceId);
   if (source === 'wikipedia') return wikipedia.getMovieSummary(sourceId);
-  const err = new Error('Source de film inconnue.');
+  const err = new Error('Unknown movie source.');
   err.status = 400;
   throw err;
 }

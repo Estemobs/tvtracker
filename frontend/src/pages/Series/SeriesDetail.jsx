@@ -6,17 +6,17 @@ import ExpandableText from '../../components/ExpandableText.jsx';
 import { RatingBadge, PlatformRow } from '../../components/JustWatchInfo.jsx';
 import { LoadingProgress, useElapsedSeconds } from '../../components/LoadingProgress.jsx';
 
-const DAYS_FR = {
-  Monday: 'Lun.', Tuesday: 'Mar.', Wednesday: 'Mer.', Thursday: 'Jeu.',
-  Friday: 'Ven.', Saturday: 'Sam.', Sunday: 'Dim.',
+const SHORT_DAYS = {
+  Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu',
+  Friday: 'Fri', Saturday: 'Sat', Sunday: 'Sun',
 };
 
 // TVMaze's own `status` field (passed through verbatim as air_status): only 'Ended' means the
 // show is actually over. 'Running' covers a show between seasons/episodes just as much as one
 // mid-season, so it must never be conflated with "completed" elsewhere in this page.
 const AIR_STATUS_FR = {
-  Running: 'En cours', Ended: 'Terminée', 'To Be Determined': 'Indéterminé',
-  'In Development': 'En développement', Pilot: 'Pilote',
+  Running: 'Running', Ended: 'Ended', 'To Be Determined': 'To be determined',
+  'In Development': 'In development', Pilot: 'Pilot',
 };
 
 export default function SeriesDetail() {
@@ -69,7 +69,7 @@ export default function SeriesDetail() {
   };
 
   const removeShow = async () => {
-    if (!confirm('Supprimer cette série de votre liste ? Votre progression sera perdue.')) return;
+    if (!confirm('Remove this series from your list? Your progress will be lost.')) return;
     await api.delete(`/shows/${showId}`);
     navigate('/series');
   };
@@ -80,7 +80,7 @@ export default function SeriesDetail() {
   };
 
   const scheduleLabel = show.schedule_day && show.schedule_time
-    ? `${DAYS_FR[show.schedule_day] || show.schedule_day} ${show.schedule_time}`
+    ? `${SHORT_DAYS[show.schedule_day] || show.schedule_day} ${show.schedule_time}`
     : null;
 
   return (
@@ -104,7 +104,7 @@ export default function SeriesDetail() {
             <div className="h-1.5 w-full bg-base-700 rounded-full overflow-hidden">
               <div className="h-full bg-accent-500 rounded-full" style={{ width: `${percent}%` }} />
             </div>
-            <div className="text-xs text-gray-400 mt-1">{watchedEpisodes}/{totalEpisodes} épisodes — {percent}%</div>
+            <div className="text-xs text-gray-400 mt-1">{watchedEpisodes}/{totalEpisodes} episodes — {percent}%</div>
           </div>
         </div>
       </div>
@@ -116,19 +116,19 @@ export default function SeriesDetail() {
           className="bg-accent-600 hover:bg-accent-500 disabled:opacity-40 text-sm rounded-lg px-3 py-2 font-medium"
         >
           {show.status === 'completed'
-            ? (show.air_status === 'Ended' ? 'Terminée ✓' : 'À jour ✓')
-            : 'Marquer comme complètement vue'}
+            ? (show.air_status === 'Ended' ? 'Completed ✓' : 'Up to date ✓')
+            : 'Mark as fully watched'}
         </button>
         <button
           onClick={removeShow}
           className="bg-base-800 hover:bg-red-900/40 text-red-400 text-sm rounded-lg px-3 py-2 font-medium border border-base-700"
         >
-          Supprimer de ma liste
+          Remove from my list
         </button>
       </div>
 
       <div className="flex bg-base-800 rounded-lg p-0.5 border border-base-700 w-fit">
-        {[['about', 'À propos'], ['episodes', 'Épisodes']].map(([v, label]) => (
+        {[['about', 'About'], ['episodes', 'Episodes']].map(([v, label]) => (
           <button
             key={v}
             onClick={() => setTab(v)}
@@ -149,18 +149,18 @@ export default function SeriesDetail() {
 
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400">
             {scheduleLabel && <span>📅 {scheduleLabel}</span>}
-            {show.runtime && <span>⏱️ {show.runtime} min/épisode</span>}
-            <span>👥 Ajoutée par {show.added_by_count} utilisateur{show.added_by_count > 1 ? 's' : ''}</span>
+            {show.runtime && <span>⏱️ {show.runtime} min/episode</span>}
+            <span>👥 Added by {show.added_by_count} {show.added_by_count === 1 ? 'user' : 'users'}</span>
           </div>
 
           {show.next_episode?.air_date && (
             <p className="text-xs text-accent-500">
-              ▶️ Prochain épisode : S{show.next_episode.season}E{show.next_episode.episode_number} — {new Date(show.next_episode.air_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+              ▶️ Next episode: S{show.next_episode.season}E{show.next_episode.episode_number} — {new Date(show.next_episode.air_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           )}
 
           <div>
-            <label className="text-sm text-gray-400 block mb-1">Votre note (sur 10)</label>
+            <label className="text-sm text-gray-400 block mb-1">Your rating (out of 10)</label>
             <div className="flex gap-1">
               {Array.from({ length: 10 }).map((_, i) => (
                 <button
@@ -178,7 +178,7 @@ export default function SeriesDetail() {
 
           {show.cast?.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-gray-400 mb-2">Distribution</h3>
+              <h3 className="text-sm font-semibold text-gray-400 mb-2">Cast</h3>
               <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 gap-3">
                 {show.cast.map((c, i) => (
                   <button
@@ -215,10 +215,10 @@ export default function SeriesDetail() {
                     onClick={() => setOpenSeason(openSeason === season.season ? null : season.season)}
                     className="flex-1 flex items-center gap-2 px-4 py-3 text-sm font-medium min-w-0"
                   >
-                    <span>Saison {season.season}</span>
+                    <span>Season {season.season}</span>
                     {seasonNotAiredYet && (
                       <span className="text-[10px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-full px-2 py-0.5">
-                        À venir
+                        Upcoming
                       </span>
                     )}
                     <span className="ml-auto text-xs text-gray-400">
@@ -228,14 +228,14 @@ export default function SeriesDetail() {
                   <button
                     onClick={() => toggleSeason(season.season, !seasonWatched)}
                     disabled={busy || seasonNotAiredYet}
-                    title={seasonNotAiredYet ? 'Saison pas encore diffusée' : seasonWatched ? 'Décocher toute la saison' : 'Marquer toute la saison comme vue'}
+                    title={seasonNotAiredYet ? 'Season not aired yet' : seasonWatched ? 'Uncheck the whole season' : 'Mark the whole season as watched'}
                     className={`shrink-0 mx-3 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors disabled:opacity-40 ${
                       seasonWatched
                         ? 'bg-accent-600 border-accent-600 text-white'
                         : 'bg-base-800 border-base-600 text-gray-300 hover:border-accent-500 hover:text-accent-500'
                     }`}
                   >
-                    {seasonWatched ? 'Vue ✓' : 'Tout voir'}
+                    {seasonWatched ? 'Watched ✓' : 'Watch all'}
                   </button>
                 </div>
                 {openSeason === season.season && (
@@ -258,7 +258,7 @@ export default function SeriesDetail() {
                           <span className={`flex-1 truncate ${notAired ? 'text-gray-500' : ''}`}>{ep.title}</span>
                           {notAired && (
                             <span className="text-[10px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-full px-2 py-0.5 shrink-0">
-                              {ep.air_date ? new Date(ep.air_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'À venir'}
+                              {ep.air_date ? new Date(ep.air_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Upcoming'}
                             </span>
                           )}
                           {!notAired && ep.duration && <span className="text-xs text-gray-500 shrink-0">{ep.duration} min</span>}

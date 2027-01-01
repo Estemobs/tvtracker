@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { api } from '../../api/client.js';
 
-const DEFAULT_DISCORD_TEMPLATE = 'Nouvel épisode disponible pour {titre} : {episode}';
+const DEFAULT_DISCORD_TEMPLATE = 'New episode available for {title}: {episode}';
 const MENTION_RE = /<@[!&]?\d+>|@everyone|@here/g;
 
 // Mirrors the backend's renderMessageTemplate() in discordNotifications.js, using example data
 // so the user sees exactly what a real notification will look like before saving/testing it.
 function previewDiscordMessage(template) {
-  const vars = { titre: 'Ma Série (exemple)', saison: '1', numero: '1', episode: 'S1E1', date: new Date().toISOString().slice(0, 10) };
-  return (template || DEFAULT_DISCORD_TEMPLATE).replace(/\{(titre|saison|numero|episode|date)\}/g, (_, key) => vars[key]);
+  const title = 'My Series (example)';
+  const vars = { title, season: '1', number: '1', titre: title, saison: '1', numero: '1', episode: 'S1E1', date: new Date().toISOString().slice(0, 10) };
+  return (template || DEFAULT_DISCORD_TEMPLATE).replace(/\{(title|season|number|episode|date|titre|saison|numero)\}/g, (_, key) => vars[key]);
 }
 
 // Mirrors buildPayload()'s split: any mention is pulled out of the embed into the message shown
@@ -50,7 +51,7 @@ function CompletedGrid({ title, items }) {
         {items.length > 0 && <span className="text-xs">{expanded ? '▲' : '▼'}</span>}
       </button>
       {items.length === 0 ? (
-        <p className="text-xs text-gray-500">Rien pour l'instant.</p>
+        <p className="text-xs text-gray-500">Nothing yet.</p>
       ) : expanded ? (
         <div className="grid grid-cols-3 xs:grid-cols-4 sm:grid-cols-6 gap-3">
           {items.map((it) => (
@@ -105,14 +106,14 @@ export default function Profile() {
         discord_webhook_url: payload.discord_webhook_url || null,
         discord_message_template: payload.discord_message_template || null,
       }));
-      setMessage('Profil mis à jour.');
+      setMessage('Profile updated.');
     } catch (err) {
       setError(err.message);
     }
   };
 
   const testDiscordWebhook = async () => {
-    setDiscordTestState({ status: 'sending', text: 'Envoi en cours…' });
+    setDiscordTestState({ status: 'sending', text: 'Sending…' });
     try {
       const data = await api.post('/profile/discord-webhook/test', {
         discord_webhook_url: form.discord_webhook_url.trim(),
@@ -130,7 +131,7 @@ export default function Profile() {
     try {
       await api.patch('/profile/password', passwordForm);
       setPasswordForm({ currentPassword: '', newPassword: '' });
-      setMessage('Mot de passe mis à jour.');
+      setMessage('Password updated.');
     } catch (err) {
       setError(err.message);
     }
@@ -178,7 +179,7 @@ export default function Profile() {
         if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
           clearInterval(interval);
           setImportError(
-            `Impossible de suivre la progression (${err.message}). L'import continue peut-être en arrière-plan côté serveur — vérifie la liste dans quelques minutes avant de réessayer.`
+            `Cannot follow the progress (${err.message}). The import may still be running on the server: check your list in a few minutes before trying again.`
           );
           setImporting(false);
         }
@@ -223,19 +224,19 @@ export default function Profile() {
 
       {stats && (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-gray-400">Statistiques</h2>
+          <h2 className="text-sm font-semibold text-gray-400">Statistics</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <StatCard label="Temps total" value={formatMinutes(stats.total_minutes)} />
-            <StatCard label="Séries" value={formatMinutes(stats.series_minutes)} />
-            <StatCard label="Animes" value={formatMinutes(stats.anime_minutes)} />
-            <StatCard label="Films" value={formatMinutes(stats.movies_minutes)} />
-            <StatCard label="Épisodes vus" value={stats.episodes_watched} />
-            <StatCard label="Films vus" value={stats.movies_watched} />
+            <StatCard label="Total time" value={formatMinutes(stats.total_minutes)} />
+            <StatCard label="Series" value={formatMinutes(stats.series_minutes)} />
+            <StatCard label="Anime" value={formatMinutes(stats.anime_minutes)} />
+            <StatCard label="Movies" value={formatMinutes(stats.movies_minutes)} />
+            <StatCard label="Episodes watched" value={stats.episodes_watched} />
+            <StatCard label="Movies watched" value={stats.movies_watched} />
           </div>
 
           {stats.top_content.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-gray-400 mb-2 mt-4">Top contenus (temps de visionnage)</h3>
+              <h3 className="text-sm font-semibold text-gray-400 mb-2 mt-4">Top titles (watch time)</h3>
               <ol className="space-y-1">
                 {stats.top_content.map((c, i) => (
                   <li key={i} className="flex justify-between text-sm bg-base-900 border border-base-700 rounded-lg px-3 py-2">
@@ -248,15 +249,15 @@ export default function Profile() {
           )}
 
           <div className="space-y-4 mt-4">
-            <CompletedGrid title="Séries terminées" items={stats.completed.series} />
-            <CompletedGrid title="Animes terminés" items={stats.completed.animes} />
-            <CompletedGrid title="Films vus" items={stats.completed.movies} />
+            <CompletedGrid title="Completed series" items={stats.completed.series} />
+            <CompletedGrid title="Completed anime" items={stats.completed.animes} />
+            <CompletedGrid title="Watched movies" items={stats.completed.movies} />
           </div>
         </section>
       )}
 
       <section className="space-y-4 max-w-sm">
-        <h2 className="text-sm font-semibold text-gray-400">Informations personnelles</h2>
+        <h2 className="text-sm font-semibold text-gray-400">Personal information</h2>
         <form onSubmit={saveProfile} className="space-y-3">
           <input
             className="w-full rounded-lg bg-base-800 border border-base-600 px-3 py-2 text-sm"
@@ -270,13 +271,13 @@ export default function Profile() {
           />
           <input
             type="url"
-            placeholder="Lien du webhook Discord"
+            placeholder="Discord webhook link"
             className="w-full rounded-lg bg-base-800 border border-base-600 px-3 py-2 text-sm"
             value={form.discord_webhook_url}
             onChange={(e) => setForm({ ...form, discord_webhook_url: e.target.value })}
           />
           <p className="text-xs text-gray-500">
-            Colle ici l'URL du webhook du salon Discord où tu veux recevoir l'alerte quand un épisode est disponible.
+            Paste the webhook URL of the Discord channel where you want to be alerted when an episode is available.
           </p>
 
           <textarea
@@ -288,35 +289,35 @@ export default function Profile() {
             onChange={(e) => setForm({ ...form, discord_message_template: e.target.value })}
           />
           <p className="text-xs text-gray-500">
-            Message envoyé sur Discord. Jokers disponibles : {'{titre}'}, {'{episode}'} (ex. S1E5), {'{saison}'}, {'{numero}'}, {'{date}'}.
-            Laisse vide pour le message par défaut. Tu peux inclure une mention (ex. {'@everyone'} ou {'<@&idDuRole>'}) : elle notifiera bien les membres du salon.
+            Message sent to Discord. Available placeholders: {'{title}'}, {'{episode}'} (e.g. S1E5), {'{season}'}, {'{number}'}, {'{date}'}.
+            Leave empty for the default message. You can include a mention (e.g. {'@everyone'} or {'<@&roleId>'}): it will notify the members of the channel.
           </p>
 
           {(() => {
             const { content, description } = splitDiscordMention(previewDiscordMessage(form.discord_message_template));
             return (
               <div className="space-y-1.5">
-                <p className="text-[11px] uppercase tracking-wide text-gray-500">Aperçu</p>
+                <p className="text-[11px] uppercase tracking-wide text-gray-500">Preview</p>
                 <p className="text-sm font-medium">TVTracker <span className="text-[10px] bg-accent-600/70 rounded px-1 py-0.5 align-middle">BOT</span></p>
                 {content && <p className="text-sm text-gray-200">{content}</p>}
                 <div className="bg-[#2b2d31] border-l-4 border-[#5865f2] rounded-r-lg p-3 max-w-md">
-                  <p className="text-sm font-semibold text-gray-100">Ma Série (exemple)</p>
+                  <p className="text-sm font-semibold text-gray-100">My Series (example)</p>
                   <p className="text-sm text-gray-300 mt-1">{description}</p>
-                  <p className="text-xs text-gray-500 mt-2">Diffusion prévue le {new Date().toISOString().slice(0, 10)}</p>
+                  <p className="text-xs text-gray-500 mt-2">Airs on {new Date().toISOString().slice(0, 10)}</p>
                 </div>
               </div>
             );
           })()}
 
           <div className="flex items-center gap-3">
-            <button className="bg-accent-600 hover:bg-accent-500 text-sm rounded-lg px-3 py-2 font-medium">Enregistrer</button>
+            <button className="bg-accent-600 hover:bg-accent-500 text-sm rounded-lg px-3 py-2 font-medium">Save</button>
             <button
               type="button"
               onClick={testDiscordWebhook}
               disabled={!form.discord_webhook_url.trim() || discordTestState.status === 'sending'}
               className="bg-base-800 hover:bg-base-700 border border-base-600 text-sm rounded-lg px-3 py-2 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {discordTestState.status === 'sending' ? 'Envoi…' : 'Tester le webhook'}
+              {discordTestState.status === 'sending' ? 'Sending…' : 'Test the webhook'}
             </button>
           </div>
           {discordTestState.status === 'success' && <p className="text-sm text-green-400">{discordTestState.text}</p>}
@@ -324,7 +325,7 @@ export default function Profile() {
         </form>
 
         <div>
-          <label className="block text-sm text-gray-400 mb-1">Langue des résumés</label>
+          <label className="block text-sm text-gray-400 mb-1">Summary language</label>
           <select
             value={user.language || 'fr'}
             onChange={(e) => changeLanguage(e.target.value)}
@@ -333,26 +334,26 @@ export default function Profile() {
             <option value="fr">Français</option>
             <option value="en">English</option>
           </select>
-          <p className="text-xs text-gray-500 mt-1">S'applique aux résumés des séries et animes (traduction automatique).</p>
+          <p className="text-xs text-gray-500 mt-1">Applies to series and anime summaries (machine translation).</p>
         </div>
 
-        <h2 className="text-sm font-semibold text-gray-400 mt-6">Changer le mot de passe</h2>
+        <h2 className="text-sm font-semibold text-gray-400 mt-6">Change password</h2>
         <form onSubmit={changePassword} className="space-y-3">
           <input
             type="password"
-            placeholder="Mot de passe actuel"
+            placeholder="Current password"
             className="w-full rounded-lg bg-base-800 border border-base-600 px-3 py-2 text-sm"
             value={passwordForm.currentPassword}
             onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
           />
           <input
             type="password"
-            placeholder="Nouveau mot de passe"
+            placeholder="New password"
             className="w-full rounded-lg bg-base-800 border border-base-600 px-3 py-2 text-sm"
             value={passwordForm.newPassword}
             onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
           />
-          <button className="bg-accent-600 hover:bg-accent-500 text-sm rounded-lg px-3 py-2 font-medium">Mettre à jour</button>
+          <button className="bg-accent-600 hover:bg-accent-500 text-sm rounded-lg px-3 py-2 font-medium">Update</button>
         </form>
 
         {message && <p className="text-sm text-green-400">{message}</p>}
@@ -360,20 +361,20 @@ export default function Profile() {
       </section>
 
       <section className="space-y-3 max-w-lg">
-        <h2 className="text-sm font-semibold text-gray-400">Importer depuis TV Time</h2>
+        <h2 className="text-sm font-semibold text-gray-400">Import from TV Time</h2>
         <p className="text-xs text-gray-500">
-          Récupère ton historique TV Time (séries, épisodes vus, films vus et à voir) à partir de
-          l'export RGPD téléchargé sur{' '}
+          Brings back your TV Time history (series, watched episodes, movies watched and to watch) from
+          the GDPR export downloaded from{' '}
           <a href="https://gdpr.tvtime.com/gdpr/self-service" target="_blank" rel="noreferrer" className="text-accent-500 hover:underline">
             gdpr.tvtime.com
           </a>{' '}
-          (le fichier .zip téléchargé, sans le décompresser). L'import peut prendre plusieurs
-          minutes selon la taille de ton historique — reste sur cette page en attendant.
+          (the downloaded .zip file, not unpacked). The import can take several minutes depending on
+          the size of your history: stay on this page in the meantime.
         </p>
 
         <label className={`inline-block ${importing ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}>
           <span className="bg-accent-600 hover:bg-accent-500 text-sm rounded-lg px-3 py-2 font-medium inline-block">
-            {importing ? 'Import en cours…' : 'Choisir le fichier .zip'}
+            {importing ? 'Importing…' : 'Choose the .zip file'}
           </span>
           <input type="file" accept=".zip,application/zip" className="hidden" onChange={importTvTime} disabled={importing} />
         </label>
@@ -387,7 +388,7 @@ export default function Profile() {
               />
             </div>
             <p className="text-xs text-gray-400">
-              {importProgress.done}/{importProgress.total} — {importProgress.phase === 'shows' ? 'séries' : 'films'} en cours de traitement
+              {importProgress.done}/{importProgress.total} — processing {importProgress.phase === 'shows' ? 'series' : 'movies'}
             </p>
           </div>
         )}
@@ -396,20 +397,20 @@ export default function Profile() {
 
         {importResult && (
           <div className="bg-base-900 border border-base-700 rounded-lg p-4 space-y-2 text-sm">
-            <p className="text-green-400 font-medium">Import terminé.</p>
+            <p className="text-green-400 font-medium">Import finished.</p>
             <ul className="text-gray-300 space-y-1">
-              <li>📺 {importResult.shows_imported} série{importResult.shows_imported > 1 ? 's' : ''} importée{importResult.shows_imported > 1 ? 's' : ''} ({importResult.episodes_imported} épisode{importResult.episodes_imported > 1 ? 's' : ''} coché{importResult.episodes_imported > 1 ? 's' : ''})</li>
-              <li>🎬 {importResult.movies_imported} film{importResult.movies_imported > 1 ? 's' : ''} vu{importResult.movies_imported > 1 ? 's' : ''} importé{importResult.movies_imported > 1 ? 's' : ''}</li>
-              <li>📋 {importResult.movies_to_watch_imported} film{importResult.movies_to_watch_imported > 1 ? 's' : ''} à voir importé{importResult.movies_to_watch_imported > 1 ? 's' : ''}</li>
+              <li>📺 {importResult.shows_imported} series imported ({importResult.episodes_imported} {importResult.episodes_imported === 1 ? 'episode' : 'episodes'} checked)</li>
+              <li>🎬 {importResult.movies_imported} {importResult.movies_imported === 1 ? 'watched movie' : 'watched movies'} imported</li>
+              <li>📋 {importResult.movies_to_watch_imported} {importResult.movies_to_watch_imported === 1 ? 'movie to watch' : 'movies to watch'} imported</li>
             </ul>
 
             {(importResult.shows_preview?.length > 0 || importResult.movies_preview?.length > 0) && (
               <div className="pt-2 border-t border-base-800 space-y-4">
                 {importResult.shows_preview?.length > 0 && (
-                  <CompletedGrid title="Séries importées" items={importResult.shows_preview.map((s, i) => ({ ...s, source: 'tvtime-show', source_id: i }))} />
+                  <CompletedGrid title="Imported series" items={importResult.shows_preview.map((s, i) => ({ ...s, source: 'tvtime-show', source_id: i }))} />
                 )}
                 {importResult.movies_preview?.length > 0 && (
-                  <CompletedGrid title="Films importés" items={importResult.movies_preview.map((m, i) => ({ ...m, source: 'tvtime-movie', source_id: i }))} />
+                  <CompletedGrid title="Imported movies" items={importResult.movies_preview.map((m, i) => ({ ...m, source: 'tvtime-movie', source_id: i }))} />
                 )}
               </div>
             )}
@@ -417,7 +418,7 @@ export default function Profile() {
             {(importResult.shows_not_found.length > 0 || importResult.movies_not_found.length > 0) && (
               <div className="pt-2 border-t border-base-800">
                 <button onClick={() => setShowNotFound((v) => !v)} className="text-xs text-accent-500 hover:underline">
-                  {importResult.shows_not_found.length + importResult.movies_not_found.length} contenu(s) non retrouvé(s) {showNotFound ? '▲' : '▼'}
+                  {importResult.shows_not_found.length + importResult.movies_not_found.length} title(s) not found {showNotFound ? '▲' : '▼'}
                 </button>
                 {showNotFound && (
                   <ul className="text-xs text-gray-500 mt-2 space-y-0.5 max-h-40 overflow-y-auto">
@@ -427,8 +428,8 @@ export default function Profile() {
                   </ul>
                 )}
                 <p className="text-xs text-gray-500 mt-2">
-                  Réessaie l'import plus tard pour ces titres : certains échecs viennent de limites
-                  temporaires des sources de données, pas d'une absence réelle.
+                  Try the import again later for these titles: some failures come from temporary limits
+                  of the data sources, not from a missing title.
                 </p>
               </div>
             )}

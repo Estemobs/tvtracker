@@ -15,7 +15,7 @@ export default function ExpandableText({ text, limit = 400, className = '' }) {
           onClick={() => setExpanded((v) => !v)}
           className="text-accent-500 hover:underline text-xs font-medium ml-2 whitespace-nowrap"
         >
-          {expanded ? 'Voir moins' : 'Voir plus'}
+          {expanded ? 'Show less' : 'Show more'}
         </button>
       )}
     </p>

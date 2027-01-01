@@ -24,17 +24,17 @@ async function fetchJson(url, label) {
   try {
     const resp = await fetch(url, { headers: HEADERS, signal: controller.signal });
     if (!resp.ok) {
-      throw httpError(`Erreur Cinemeta (${resp.status}) lors de la ${label}.`, resp.status === 404 ? 404 : 502);
+      throw httpError(`Cinemeta error (${resp.status}) during the ${label} request.`, resp.status === 404 ? 404 : 502);
     }
     const data = await resp.json();
-    debugLog('http', `GET ${url} -> ${resp.status} en ${Date.now() - startedAt}ms`);
+    debugLog('http', `GET ${url} -> ${resp.status} in ${Date.now() - startedAt}ms`);
     return data;
   } catch (error) {
     if (error.status) throw error;
     if (error.name === 'AbortError') {
-      throw httpError(`Cinemeta n'a pas répondu en ${TIMEOUT_MS / 1000} s (${label}).`, 504);
+      throw httpError(`Cinemeta did not answer within ${TIMEOUT_MS / 1000} s (${label}).`, 504);
     }
-    throw httpError(`Cinemeta est injoignable (${label}) : ${error.message}`, 502);
+    throw httpError(`Cinemeta is unreachable (${label}): ${error.message}`, 502);
   } finally {
     clearTimeout(timer);
   }
@@ -114,7 +114,7 @@ export async function searchMovies(query) {
   const term = String(query || '').trim();
   if (!term) return [];
   const url = `${BASE_URL}/catalog/movie/top/search=${encodeURIComponent(term)}.json`;
-  const data = await fetchJson(url, 'recherche');
+  const data = await fetchJson(url, 'search');
   const seen = new Set();
   return (Array.isArray(data.metas) ? data.metas : [])
     .map(mapMovie)
@@ -127,9 +127,9 @@ export async function searchMovies(query) {
 
 export async function getMovie(imdbId) {
   const id = String(imdbId || '').trim();
-  if (!/^tt\d+$/.test(id)) throw httpError('Identifiant IMDb invalide.', 400);
-  const data = await fetchJson(`${BASE_URL}/meta/movie/${encodeURIComponent(id)}.json`, 'fiche');
-  if (!data.meta) throw httpError('Film introuvable.', 404);
+  if (!/^tt\d+$/.test(id)) throw httpError('Invalid IMDb id.', 400);
+  const data = await fetchJson(`${BASE_URL}/meta/movie/${encodeURIComponent(id)}.json`, 'details');
+  if (!data.meta) throw httpError('Movie not found.', 404);
   const movie = mapMovie(data.meta);
   if (!movie.source_id) movie.source_id = id;
   if (!movie.imdb_id) movie.imdb_id = id;

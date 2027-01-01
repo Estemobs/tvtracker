@@ -16,7 +16,7 @@ export function PlatformRow({ platforms, url, fallback }) {
   if (platforms?.length > 0) {
     return (
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="text-gray-400">📺 Disponible sur</span>
+        <span className="text-gray-400">📺 Available on</span>
         {platforms.map((p) => (
           url ? (
             <a
@@ -39,6 +39,6 @@ export function PlatformRow({ platforms, url, fallback }) {
   }
   // No JustWatch match for this title (rare) — fall back to the single platform mention TVmaze/
   // Wikipedia sometimes carry, if there is one.
-  if (fallback) return <p className="text-xs text-gray-400">📺 Disponible sur {fallback}</p>;
+  if (fallback) return <p className="text-xs text-gray-400">📺 Available on {fallback}</p>;
   return null;
 }
