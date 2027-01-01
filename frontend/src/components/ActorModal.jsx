@@ -69,7 +69,7 @@ export default function ActorModal({ personId, onClose }) {
             {actor.filmography?.length > 0 && (
               <div>
                 <h3 className="text-sm font-semibold text-gray-400 mb-2">
-                  Filmographie <span className="text-gray-500 font-normal">({actor.filmography.length})</span>
+                  Filmography <span className="text-gray-500 font-normal">({actor.filmography.length})</span>
                 </h3>
                 <div className="grid grid-cols-3 xs:grid-cols-4 gap-3">
                   {actor.filmography.map((f, i) => {

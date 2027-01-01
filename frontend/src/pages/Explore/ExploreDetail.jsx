@@ -136,7 +136,7 @@ export default function ExploreDetail() {
       )}
       {details.next_installment?.release_date && (
         <p className="text-xs text-accent-500">
-          🎬 Prochain volet « {details.next_installment.title} » — {formatDate(details.next_installment.release_date)}
+          🎬 Next installment: “{details.next_installment.title}” — {formatDate(details.next_installment.release_date)}
         </p>
       )}
 

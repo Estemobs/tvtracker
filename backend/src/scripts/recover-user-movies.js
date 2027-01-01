@@ -179,7 +179,7 @@ function chooseBest(records) {
 
 function main() {
   if (!fs.existsSync(DB_PATH)) {
-    console.error(`[recover] base introuvable : ${DB_PATH}`);
+    console.error(`[recover] database not found: ${DB_PATH}`);
     console.error('[recover] set DATA_DIR (e.g. /data) or DB_PATH.');
     process.exitCode = 1;
     return;
@@ -191,8 +191,8 @@ function main() {
   const walBuffer = readIfExists(`${DB_PATH}-wal`);
   if (walBuffer) buffers.push({ source: `${path.basename(DB_PATH)}-wal`, buffer: walBuffer });
 
-  console.log(`[recover] base : ${DB_PATH}`);
-  console.log(`[recover] fichiers lus : ${buffers.map((item) => `${item.source} (${item.buffer.length} octets)`).join(', ')}`);
+  console.log(`[recover] database: ${DB_PATH}`);
+  console.log(`[recover] files read: ${buffers.map((item) => `${item.source} (${item.buffer.length} bytes)`).join(', ')}`);
 
   const raw = [];
   for (const { source, buffer } of buffers) scanBuffer(buffer, source, raw);

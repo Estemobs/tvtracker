@@ -121,7 +121,7 @@ export async function getMovieDetails(sourceId) {
   const data = await resp.json();
   const movie = data.results?.[0];
   if (!movie) {
-    const err = new Error('Film introuvable.');
+    const err = new Error('Movie not found.');
     err.status = 404;
     throw err;
   }

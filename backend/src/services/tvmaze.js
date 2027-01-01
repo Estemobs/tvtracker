@@ -17,7 +17,7 @@ function stripHtml(html) {
 async function tvmazeFetch(pathname) {
   const resp = await fetchWithRetry(API_BASE + pathname);
   if (resp.status === 404) {
-    const err = new Error('Contenu introuvable.');
+    const err = new Error('Content not found.');
     err.status = 404;
     throw err;
   }

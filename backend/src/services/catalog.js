@@ -249,7 +249,7 @@ async function fetchMovieDetails(source, sourceId) {
   if (source === 'cinemeta') return cinemeta.getMovie(sourceId);
   if (source === 'itunes') return itunes.getMovieDetails(sourceId);
   if (source === 'wikipedia') return wikipedia.getMovieSummary(sourceId);
-  const err = new Error('Source de film inconnue.');
+  const err = new Error('Unknown movie source.');
   err.status = 400;
   throw err;
 }

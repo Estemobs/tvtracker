@@ -100,7 +100,7 @@ export async function getCastAndRating(wikibaseItem) {
       });
     }
     if (row.score) {
-      const source = row.sourceLabel?.value || 'inconnue';
+      const source = row.sourceLabel?.value || 'unknown';
       if (!(source in ratingsBySource)) {
         const value = normalizeScore(row.score.value, source);
         if (value !== null) ratingsBySource[source] = value;

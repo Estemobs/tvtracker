@@ -205,7 +205,7 @@ router.get('/trending', async (req, res, next) => {
 router.get('/discover/:mediaType', async (req, res, next) => {
   try {
     const { mediaType } = req.params;
-    if (!['tv', 'movie'].includes(mediaType)) return res.status(400).json({ error: 'Type invalide.' });
+    if (!['tv', 'movie'].includes(mediaType)) return res.status(400).json({ error: 'Invalid type.' });
     const { genre } = req.query;
     if (mediaType === 'tv') {
       const results = await tvmaze.discoverByGenre(genre);
@@ -246,7 +246,7 @@ router.get('/tv/:sourceId', async (req, res, next) => {
 router.get('/movie/:source/:sourceId', async (req, res, next) => {
   try {
     const { source, sourceId } = req.params;
-    if (!['itunes', 'wikipedia', 'cinemeta'].includes(source)) return res.status(400).json({ error: 'Source invalide.' });
+    if (!['itunes', 'wikipedia', 'cinemeta'].includes(source)) return res.status(400).json({ error: 'Invalid source.' });
     // cacheMovie is the same path POST /movies uses, so opening a detail sheet now populates the
     // SQLite cache (several days for Cinemeta) instead of re-fetching every provider on each view.
     const movie = await cacheMovie(source, sourceId);
@@ -362,7 +362,7 @@ router.get('/actor/:personId', async (req, res, next) => {
           filmography: JSON.parse(cached.filmography_json),
         });
       }
-      return res.status(404).json({ error: 'Acteur introuvable.' });
+      return res.status(404).json({ error: 'Actor not found.' });
     }
 
     db.prepare(`

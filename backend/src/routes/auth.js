@@ -77,7 +77,7 @@ router.post('/login', loginLimiter, (req, res) => {
 
   const user = db.prepare('SELECT * FROM users WHERE email = ? OR username = ?').get(identifier, identifier);
   if (!user) {
-    return res.status(401).json({ error: 'Identifiants invalides.' });
+    return res.status(401).json({ error: 'Wrong login or password.' });
   }
 
   if (user.locked_until && new Date(user.locked_until) > new Date()) {
@@ -92,7 +92,7 @@ router.post('/login', loginLimiter, (req, res) => {
       : null;
     db.prepare('UPDATE users SET failed_login_attempts = ?, locked_until = ? WHERE id = ?')
       .run(attempts, lockedUntil, user.id);
-    return res.status(401).json({ error: 'Identifiants invalides.' });
+    return res.status(401).json({ error: 'Wrong login or password.' });
   }
 
   if (user.status === 'pending') {
